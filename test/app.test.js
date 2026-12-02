@@ -235,3 +235,31 @@ test('brief: abgeschnittene Antwort wird fortgesetzt, fehlende Nachrichten werde
   assert.equal(calls.length, 3);
   assert.match(JSON.stringify(calls[1].messages.at(-1)), /genau an der Stelle weiter/);
 });
+
+test('brief: Wochenübersicht zum Neu-Einplanen (Termine mit Ort, schon Geplantes, Wetter)', async () => {
+  const { gatherFacts } = await import('../src/brief.js');
+  const { localNow, addDays, deDate } = await import('../src/util.js');
+  const ctx = mkCtx();
+  const today = localNow('Atlantic/Madeira').date;
+  const d2 = addDays(today, 2);
+  ctx.state.profile.news = {};
+  ctx.state.profile.location = { name: 'Machico', lat: 32.7, lon: -16.76 };
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('open-meteo')) {
+      const time = Array.from({ length: 8 }, (_, i) => addDays(today, i));
+      const f = (v) => time.map(() => v);
+      return { ok: true, json: async () => ({ daily: { time, weather_code: f(0), temperature_2m_max: f(22), temperature_2m_min: f(15), precipitation_sum: f(0), precipitation_probability_max: f(5), wind_speed_10m_max: f(8), wind_gusts_10m_max: f(20), uv_index_max: f(5) } }) };
+    }
+    return { ok: true, json: async () => ({}), text: async () => '' };
+  };
+  ctx.calendar.listEvents = async () => ({ configured: true, events: [{ date: d2, start: '10:00', end: '11:00', title: 'Zahnarzt', location: 'Funchal' }] });
+  ctx.state.todos = [{ id: 't1', title: 'Steuer abgeben', due: d2, priority: 1, done: false }];
+  const g = await gatherFacts(ctx);
+  assert.equal(g.facts.week_plan.length, 7);
+  const line = g.facts.week_plan[1];
+  assert.ok(line.includes(deDate(d2)), line);
+  assert.match(line, /10:00 Zahnarzt @ Funchal/);
+  assert.match(line, /schon geplant: Steuer abgeben/);
+  assert.match(line, /22 °C/);
+  assert.match(g.facts.week_plan[0], /Termine keine \| schon geplant: nichts/);
+});

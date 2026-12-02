@@ -21,7 +21,7 @@ import { FEEDS, enabledFeedIds, enabledFeeds, feedTitle, fetchFeed, safeFeedUrl 
 const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json',
+  '.png': 'image/png', '.webp': 'image/webp', '.woff': 'font/woff', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json',
 };
 
 export const RETENTION_OPTIONS = [7, 30, 365, 0]; // 0 = nie löschen
@@ -580,7 +580,7 @@ export function createWebServer({ ctx, bot, vapid, env = process.env }) {
     const ext = path.extname(file);
     res.writeHead(200, {
       'Content-Type': TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': ext === '.png' ? 'public, max-age=86400' : 'no-cache',
+      'Cache-Control': ext === '.png' || ext === '.webp' || ext === '.woff' || ext === '.woff2' ? 'public, max-age=86400' : 'no-cache',
       'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
     });
     fs.createReadStream(file).pipe(res);

@@ -15,11 +15,11 @@ export async function geocode(name) {
   return { name: `${g.name}${g.country ? `, ${g.country}` : ''}`, lat: g.latitude, lon: g.longitude, tz: g.timezone, elevation: g.elevation ?? null, country_code: g.country_code || null, admin1: g.admin1 || null, admin2: g.admin2 || null, admin3: g.admin3 || null };
 }
 
-/** Wetter für heute und morgen. Gibt { today, tomorrow, text } zurück. */
+/** Wetter für heute und morgen (plus 8-Tage-Übersicht in days). Gibt { today, tomorrow, days, text } zurück. */
 export async function getWeather(loc, tz) {
   if (!loc) return null;
   const q = new URLSearchParams({
-    latitude: loc.lat, longitude: loc.lon, timezone: tz || 'auto', forecast_days: '2',
+    latitude: loc.lat, longitude: loc.lon, timezone: tz || 'auto', forecast_days: '8',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max',
   });
   const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);
@@ -33,8 +33,9 @@ export async function getWeather(loc, tz) {
     uv: Math.round(d.uv_index_max[i]),
   });
   const today = day(0), tomorrow = day(1);
+  const days = d.time.map((_, i) => day(i));
   const line = (l, w) => `${l}: ${humanWeather(w)}`;
-  return { place: loc.name, today, tomorrow, todayText: humanWeather(today), text: `${line('Heute', today)}\n${line('Morgen', tomorrow)}` };
+  return { place: loc.name, today, tomorrow, days, todayText: humanWeather(today), text: `${line('Heute', today)}\n${line('Morgen', tomorrow)}` };
 }
 
 /** Kurz und alltagstauglich: „leichte Schauer, 19–20 °C, Regen eher unwahrscheinlich, leichter Wind“ */

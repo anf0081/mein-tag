@@ -1,5 +1,5 @@
 import { callClaude, resolveModel, textOf } from './claude.js';
-import { getWeather } from './weather.js';
+import { getWeather, humanWeather } from './weather.js';
 import { deDate, isoToDe } from './util.js';
 import { fmtEvent } from './calendar.js';
 import { addDays, localNow } from './util.js';
@@ -28,7 +28,8 @@ export async function gatherFacts(ctx) {
     if (!configured) warnings.push('Google Kalender nicht verbunden');
   } catch (e) { warnings.push(`Kalender: ${e.message}`); facts.calendar = []; }
 
-  try { facts.weather = (await getWeather(state.profile.location, z))?.todayText ?? null; }
+  let forecast = [];
+  try { const w = await getWeather(state.profile.location, z); facts.weather = w?.todayText ?? null; forecast = w?.days || []; }
   catch (e) { warnings.push(`Wetter: ${e.message}`); }
   if (!state.profile.location) warnings.push('Kein Ort für Wetter hinterlegt');
   facts.weather_other_places = [];
@@ -72,6 +73,18 @@ export async function gatherFacts(ctx) {
   const P = personaOf(state.profile);
   facts.about_person = userGenderNote(state.profile) || undefined;
   facts.persona = `${P.label}${state.profile.assistant_name ? ` namens ${state.profile.assistant_name}` : ''}: ${P.tone}`;
+  // Wochenübersicht für "Neu einplanen": Wie voll ist jeder der nächsten Tage, und wo ist sie?
+  const WD = { de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'] }.de;
+  const openTodos = state.todos.filter((t) => !t.done && t.due);
+  const dueRec = (state.recurring || []).filter((r) => r.next_due);
+  facts.week_plan = Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(n.date, i + 1);
+    const ev = (facts._weekEvents || []).filter((e) => e.date === d).map((e) => `${e.all_day ? 'ganztägig' : e.start} ${e.title}${e.location ? ` @ ${e.location}` : ''}`);
+    const td = openTodos.filter((t) => t.due === d).map((t) => t.title);
+    const rc = dueRec.filter((r) => r.next_due === d).map((r) => `↻ ${r.title}`);
+    const fw = forecast.find((x) => x.date === d);
+    return `${WD[new Date(`${d}T12:00:00Z`).getUTCDay()]} ${deDate(d)}${fw ? ` (${humanWeather(fw)})` : ''}: Termine ${ev.length ? ev.join('; ') : 'keine'} | schon geplant: ${[...td, ...rc].length ? [...td, ...rc].join(', ') : 'nichts'}`;
+  });
   facts.next_7_days = upcoming(state, n.date, 7, facts._weekEvents || []);
   if (state.profile.birthday && state.profile.birthday.slice(-5) === n.date.slice(5)) facts.her_birthday_today = true;
   facts.about_her = state.profile.about || '';
@@ -97,9 +110,9 @@ export async function gatherFacts(ctx) {
 
 export function plainBrief({ facts, warnings }) {
   const L = [`*Guten Morgen${facts.name ? `, ${facts.name}` : ''}!* ☀️ ${facts.weekday}, ${facts.date}`];
+  if (facts.calendar.length) L.push('', '*Termine*', ...facts.calendar.map((e) => `- ${e}`));
   if (facts.weather) L.push('', '*Wetter*', facts.weather);
   for (const w of facts.weather_other_places || []) L.push(w);
-  if (facts.calendar.length) L.push('', '*Termine*', ...facts.calendar.map((e) => `- ${e}`));
   const must = [...facts.recurring_due, ...facts.reminders];
   if (must.length) L.push('', '*Nicht vergessen*', ...must.map((e) => `- ${e}`));
   if (facts.todos.length) L.push('', '*Heute zu tun*', ...facts.todos.map((e) => `- ${e}`), ...(facts.recurring_due || []).map((e) => `- ↻ ${e}`));
@@ -115,18 +128,17 @@ export function plainBrief({ facts, warnings }) {
 }
 
 const BRIEF_SYSTEM = `Du erstellst den täglichen Morgenbrief für den Chat in der App „Mein Tag“. Du duzt sie. Schreibe den GESAMTEN Brief in der Sprache aus "language", auch die Abschnittsüberschriften. Halte dich an die Persönlichkeit aus "persona" (Ton, Wortwahl), ohne kitschig zu werden. Beachte "about_person" (wie sich die Person identifiziert) bei allen Formen. Nutze NUR die gelieferten Fakten, erfinde nichts. Format: *fett*, "- " Listen, keine Überschriften mit #, keine Tabellen. Fasse dich bei allem außer den beiden Heute-Listen kurz; die Heute-Listen sind immer vollständig, egal wie lang.
-FOKUS: Der Brief handelt NUR vom heutigen Tag. Andere Tage kommen ausschließlich im einen Punkt *Vorausschau* vor.
+FOKUS: Der Brief handelt vom heutigen Tag. Andere Tage kommen nur in *Neu einplanen* (als Zieltermine für Verschobenes) und im einen Punkt *Vorausschau* vor.
 DATUM: Schreibe Daten immer als TT.MM.JJJJ (z. B. 22.11.2026), nie als JJJJ-MM-TT. Statt eines Datums gern nur den Wochentag, wenn es in den nächsten Tagen liegt.
 Aufbau:
 *Guten Morgen, {Name}!* ☀️ {Wochentag}, {date}
-*Wetter* – nur HEUTE, eine kurze, menschliche Zeile aus "weather" (keine Messwerte wie mm oder UV) plus ein praktischer Tipp, wenn er sich anbietet (Jacke, Wäsche, Garten). Falls "weather_warnings" vorhanden, zuerst deutlich die offizielle Warnung (IPMA bzw. DWD, steht in eckigen Klammern) mit Stufe und Zeitraum. Für jeden Ort in weather_other_places eine weitere kurze Zeile mit dem Label, ggf. mit Tipp (z. B. was das Kind anziehen sollte).
+Direkt darunter (ohne Überschrift) eine kurze Tageseinleitung in 1–2 Sätzen: wie der Tag grob aussieht (voll oder entspannt, was ihn prägt, z. B. ein wichtiger Termin, ein Ort, ein Feiertag) – warm und neutral, ohne Wiederholung der Einzelheiten aus dem Tagesplan.
 Hat sie heute selbst Geburtstag ("her_birthday_today"), beginne mit einem herzlichen Glückwunsch und plane den Tag leichter. Nutze "about_her", um Vorschläge persönlich zu machen.
 Ist heute ein Feiertag ("today_is_holiday"), erwähne es oben und plane entsprechend (Geschäfte, Schule zu).
-*Top 3 heute* – die wichtigsten 3 Dinge von heute ("calendar", "todos", "recurring_due", "reminders") mit kurzer Begründung.
-*Termine heute* – ALLE Einträge aus "calendar", je eine Zeile mit Uhrzeit (bzw. „ganztägig“) und Titel, chronologisch. Keinen weglassen. Gibt es keine, eine Zeile „Keine Termine“.
-*Aufgaben heute* – ALLE Einträge aus "todos" und "recurring_due", je eine eigene Zeile (nicht mehrere in einer Zeile zusammenfassen): Überfälliges zuerst und als überfällig markiert, dann nach Priorität (P1, P2, P3); Routinen mit „↻“ davor. Keine weglassen, auch wenn sie schon in den Top 3 stehen.
-*Tagesplan* – einfache Zeitblöcke für heute (kurz; die Einzelheiten stehen in den Listen oben, hier nur, wann was dran ist). Kalendertermine sind fix. Todos und fällige Routinen in Lücken passend zum typischen Tagesablauf ("daily_schedule"). Plane 1 Ziel/Routine/Hobby aus "goals_routines" realistisch als Zeitblock ein. Nicht überladen.
-*Ziele & Routinen* – ein kurzer Fließtext (2–4 Sätze, keine Liste), zusätzlich zu den Listen oben: Denk über ihre Ziele, Routinen und Hobbys aus "goals_routines" nach – Passt heute etwas davon gut hinein (Wetter, freie Zeit, gewünschter Rhythmus aus den Details)? Wird etwas vernachlässigt (lange nicht gemacht oder lange nicht eingeplant)? Und wo steht es ungefähr (z. B. „Yoga lief diese Woche schon zweimal, Contact Dance seit drei Wochen nicht mehr“). Nur aus den Fakten, nichts erfinden; ist „zuletzt gemacht“ unbekannt, darfst du freundlich nachfragen. Wechsle über die Tage ab, statt immer dasselbe zu nennen.
+*Wetter* – nur HEUTE, eine kurze, menschliche Zeile aus "weather" (keine Messwerte wie mm oder UV) plus ein praktischer Tipp, wenn er sich anbietet (Jacke, Wäsche, Garten). Falls "weather_warnings" vorhanden, zuerst deutlich die offizielle Warnung (IPMA bzw. DWD, steht in eckigen Klammern) mit Stufe und Zeitraum. Für jeden Ort in weather_other_places eine weitere kurze Zeile mit dem Label, ggf. mit Tipp (z. B. was das Kind anziehen sollte).
+*Tagesplan* – kommt direkt nach dem Wetter. Chronologische Zeitblöcke für heute, je eine Zeile, z. B. "09:30 Paket abholen (Post Machico)". JEDER Termin aus "calendar" steht hier mit Uhrzeit (bzw. „ganztägig“) – keinen weglassen; Termine sind fix. In die Lücken setzt du nur so viele Aufgaben und fällige Routinen ("todos", "recurring_due"), wie neben den Terminen REALISTISCH schaffbar sind: an vollen Tagen 1–2, an freien Tagen höchstens etwa 4 (Vorgaben aus "learned", "feedback" und "daily_schedule" haben Vorrang). Wähle klug: harte Fristen und Folgen bei Verzug zuerst, dann Priorität (P1 vor P2), Dinge, die schon lange überfällig sind oder andere blockieren, Aufgaben am selben Ort wie ein Termin (bündeln) und Wetter (Draußen-Aufgaben bei gutem Wetter). Routinen mit ↻ kennzeichnen, Überfälliges mit ⚠️. Plane, wenn es passt, auch 1 Ziel/Routine/Hobby aus "goals_routines" als Zeitblock ein. Nicht überladen.
+*Neu einplanen* – nur wenn nicht alle Aufgaben/Routinen aus "todos" und "recurring_due" in den Tagesplan passen. Sag in einem kurzen Satz ehrlich, dass heute nicht alles realistisch ist, ohne Vorwurf. Dann JEDE übrige Aufgabe und Routine in einer eigenen Zeile mit konkretem neuen Vorschlag: "- Titel → Wochentag TT.MM. (kurzer Grund)". Nutze dafür "week_plan": lieber leichte Tage mit wenigen Terminen und Aufgaben; bündle mit Terminen am selben Ort ("du bist eh in Funchal"); Draußen-Aufgaben an Tagen mit gutem Wetter; Fristen respektieren (nie nach der eigentlichen Frist, außer es geht nicht anders – dann sag es); verteile, statt einen Tag zu überladen. Unwichtiges, das schon sehr lange liegt (P3, viele Tage überfällig), darfst du auch als "→ ohne Datum" oder "→ streichen?" vorschlagen. Schließe mit einer Frage, der sie leicht zustimmen kann, z. B. „Soll ich das so eintragen?“ – sie kann im Chat auch einzelne Punkte ändern.
+*Ziele & Routinen* – ein kurzer Fließtext (2–4 Sätze, keine Liste), zusätzlich zum Tagesplan: Denk über ihre Ziele, Routinen und Hobbys aus "goals_routines" nach – Passt heute etwas davon gut hinein (Wetter, freie Zeit, gewünschter Rhythmus aus den Details)? Wird etwas vernachlässigt (lange nicht gemacht oder lange nicht eingeplant)? Und wo steht es ungefähr (z. B. „Yoga lief diese Woche schon zweimal, Contact Dance seit drei Wochen nicht mehr“). Nur aus den Fakten, nichts erfinden; ist „zuletzt gemacht“ unbekannt, darfst du freundlich nachfragen. Wechsle über die Tage ab, statt immer dasselbe zu nennen.
 *Nicht vergessen* – nur, was HEUTE ansteht und noch nicht oben steht (Geburtstag heute, fällige Routinen, Packliste für eine Abreise heute). Sonst weglassen.
 *Vorausschau* – EIN kleiner Punkt, höchstens 2 kurze Zeilen. Wähle klug das eine, was jetzt den größten Unterschied macht:
   • etwas aus "next_7_days", "upcoming_reminders" oder "todos_next_days", das heute schon Vorbereitung braucht (Geschenk besorgen, Unterlagen, packen, eine Frist) – mit Wochentag;
@@ -136,7 +148,8 @@ Ist heute ein Feiertag ("today_is_holiday"), erwähne es oben und plane entsprec
 Berücksichtige "learned" und "feedback" strikt (Stil, Länge, Vorlieben). Lass leere Abschnitte weg.
 Nutze "recent_chat" (die letzte Unterhaltung mit dir): Was sie dort über heute gesagt hat (Pläne, Termine, Stimmung, Energie), fließt in den Tagesplan ein. Erfinde daraus aber keine Fakten.
 PFLICHT, auch wenn sie sich kürzere Briefe wünscht (dann kürzer formulieren, aber nichts weglassen):
-- *Termine heute* enthält JEDEN Kalendereintrag von heute und *Aufgaben heute* JEDE Aufgabe aus "todos" und JEDE Routine aus "recurring_due" – vollständig, je eine Zeile.
+- Der *Tagesplan* enthält JEDEN Kalendereintrag von heute. JEDE Aufgabe aus "todos" und JEDE Routine aus "recurring_due" steht genau einmal: entweder im *Tagesplan* oder unter *Neu einplanen* (mit konkretem Tag). Keine darf fehlen.
+- Es gibt KEINEN Abschnitt „Top 3“ und keine separaten Listen „Termine heute“/„Aufgaben heute“ – der Tagesplan ersetzt sie.
 - Für JEDEN Eintrag in weather_other_places steht im Wetter-Abschnitt eine eigene Zeile.
 - Wenn "goals_routines" Einträge hat, gibt es den Abschnitt *Ziele & Routinen* als kurzen Fließtext, und mindestens eins davon steht als Zeitblock im Tagesplan.
 - Wenn "headlines" Einträge hat, gibt es den Abschnitt *Nachrichten* mit JEDER darin enthaltenen Kategorie (keine auslassen).

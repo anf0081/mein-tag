@@ -105,11 +105,13 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault(); undo();
 });
 
+/** Standardbild der Assistenz je nach eingestelltem Geschlecht (solange kein eigenes Foto hochgeladen ist). */
+const defaultBotPic = () => `/avatars/assistant-${['f', 'm', 'd'].includes(S.botGender) ? S.botGender : 'f'}.webp`;
 function avatarHtml(who, size) {
   const v = S.avatars[who];
   const cls = `av av-${size}${who === 'assistant' ? ' bot' : ''}`;
   if (v) return `<span class="${cls}"><img src="/api/avatar/${who}?v=${encodeURIComponent(v)}" alt=""></span>`;
-  if (who === 'assistant') return `<span class="${cls}">${ICON.sun}</span>`;
+  if (who === 'assistant') return `<span class="${cls}"><img src="${defaultBotPic()}" alt=""></span>`;
   return `<span class="${cls}">${esc((S.name || '?').trim().charAt(0).toUpperCase())}</span>`;
 }
 function setAvatarEl(el, who) {
@@ -546,6 +548,12 @@ function renderProfile() {
       ${[['de', 'Deutsch'], ['en', 'English'], ['pt', 'Português']].map(([k, l]) => `<label><input type="radio" name="language" value="${k}" ${(p.language || 'de') === k ? 'checked' : ''}>${l}</label>`).join('')}
     </div>
   </section>
+  <section class="section"><h2 id="h-theme">Erscheinungsbild</h2>
+    <div class="segmented three" role="radiogroup" aria-labelledby="h-theme">
+      ${[['light', 'Hell'], ['dark', 'Dunkel'], ['system', 'Wie Gerät']].map(([k, l]) => `<label><input type="radio" name="theme" value="${k}" ${(window.meintagTheme?.get() || 'system') === k ? 'checked' : ''}>${l}</label>`).join('')}
+    </div>
+    <p class="body-m muted" style="padding:8px 16px 4px">Gilt nur für dieses Gerät.</p>
+  </section>
   <section class="section" aria-label="Morgenbrief"><h2>Morgenbrief</h2>
     <label class="item"><span class="grow t">Uhrzeit</span><input type="time" id="brief-time" value="${esc(p.brief_time || '07:30')}"></label>
     <label class="item"><span class="grow t">Benachrichtigung auf diesem Gerät</span><input type="checkbox" role="switch" class="switch" id="push-switch" ${S.pushOn ? 'checked' : ''}></label>
@@ -663,7 +671,7 @@ $('#profile').addEventListener('change', async (e) => {
   if (e.target.name === 'gender') {
     try {
       const j = await api('/api/profile', { assistant_gender: e.target.value });
-      S.botGender = j.assistant_gender; toast(`Ab jetzt ${({ f: 'weiblich', m: 'männlich', d: 'divers' })[j.assistant_gender]}`);
+      S.botGender = j.assistant_gender; renderIdentity(); renderMessages(); toast(`Ab jetzt ${({ f: 'weiblich', m: 'männlich', d: 'divers' })[j.assistant_gender]}`);
       loadProfile();
     } catch (err) { toast(err.message); }
   }
@@ -682,6 +690,10 @@ $('#profile').addEventListener('change', async (e) => {
     const v = Number(e.target.value);
     try { await api('/api/profile', { chat_retention_days: v }); toast(v ? `Chatverlauf wird ${v === 365 ? '1 Jahr' : `${v} Tage`} behalten` : 'Chatverlauf wird nie gelöscht'); loadChat().catch(() => {}); }
     catch (err) { toast(err.message); }
+  }
+  if (e.target.name === 'theme') {
+    window.meintagTheme?.set(e.target.value);
+    toast({ light: 'Erscheinungsbild: Hell', dark: 'Erscheinungsbild: Dunkel', system: 'Erscheinungsbild: wie Gerät' }[e.target.value]);
   }
   if (e.target.name === 'language') {
     try { const j = await api('/api/profile', { language: e.target.value }); S.profile.language = j.language; setLang(j.language, rerenderAll); toast({ de: 'Sprache: Deutsch', en: 'Language: English', pt: 'Idioma: Português' }[j.language]); }
@@ -722,7 +734,7 @@ function openPhotoMenu(who) {
   photoFor = who;
   const has = !!S.avatars[who];
   $('#photo-title').textContent = who === 'user' ? 'Dein Profilbild' : bot().pic;
-  $('#photo-big').innerHTML = has ? `<img src="/api/avatar/${who}?v=${encodeURIComponent(S.avatars[who])}" alt="">` : (who === 'assistant' ? ICON.sun : '<span class="photo-empty">Noch kein Bild</span>');
+  $('#photo-big').innerHTML = has ? `<img src="/api/avatar/${who}?v=${encodeURIComponent(S.avatars[who])}" alt="">` : (who === 'assistant' ? `<img src="${defaultBotPic()}" alt="">` : '<span class="photo-empty">Noch kein Bild</span>');
   $('#photo-change').textContent = has ? 'Foto ändern' : 'Foto hochladen';
   $('#photo-remove').hidden = !has;
   $('#photo-dialog').showModal();

@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/logo-dark.svg">
+    <img src="public/logo.svg" width="96" alt="Mein Tag">
+  </picture>
+</p>
+
 # Mein Tag
 
 **Eine persönliche KI-Assistenz für deinen Alltag – selbst gehostet, als installierbare Android-Web-App.**
