@@ -1015,16 +1015,12 @@ async function disablePush() {
 }
 
 // ---------- Globale Aktionen ----------
-const menu = $('#menu'), menuBtn = $('#menu-btn');
-menuBtn.addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; menuBtn.setAttribute('aria-expanded', String(!menu.hidden)); });
 document.addEventListener('click', async (e) => {
-  if (!menu.hidden && !menu.contains(e.target)) { menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); }
   const el = e.target.closest('[data-action],[data-send]'); if (!el) return;
   if (el.dataset.send) { if (S.tab !== 'chat') setTab('chat'); send(el.dataset.send === 'Onboarding' ? 'Onboarding' : tr(el.dataset.send)); return; } // „Onboarding“ ist ein Befehl und bleibt
   const a = el.dataset.action;
-  if (a === 'brief') { menu.hidden = true; if (S.tab !== 'chat') setTab('chat'); runBrief(); }
+  if (a === 'brief') { if (S.tab !== 'chat') setTab('chat'); runBrief(); }
   if (a === 'push-test') {
-    menu.hidden = true;
     await checkPush().catch(() => {});
     if (!S.pushOn && !(await enablePush())) return;
     api('/api/push/test', {}).then((j) => toast(j.subscribers ? `Test an ${j.subscribers} Gerät${j.subscribers > 1 ? 'e' : ''} gesendet, gleich müsste sie aufpoppen` : 'Kein Gerät angemeldet')).catch((err) => toast(err.message));
@@ -1051,7 +1047,6 @@ document.addEventListener('click', async (e) => {
   if (a === 'reset-cancel') $('#reset-dialog').close();
   if (a === 'logout') { await api('/api/logout', {}).catch(() => {}); showLogin(); }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { menu.hidden = true; menuBtn.focus(); } });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || $('#app').hidden) return;
   if (S.tab === 'chat' && !S.busy) loadChat().catch(() => {});
