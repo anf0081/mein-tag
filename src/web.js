@@ -588,7 +588,7 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
   }
 
   function serveStatic(req, res, url) {
-    const PAGES = { '/datenschutz': ['datenschutz.html', 'de'], '/datenschutz.html': ['datenschutz.html', 'de'], '/privacy': ['privacy.html', 'en'], '/privacy.html': ['privacy.html', 'en'], '/about': ['about.html', 'en'], '/about.html': ['about.html', 'en'] };
+    const PAGES = { '/datenschutz': ['datenschutz.html', 'de'], '/datenschutz.html': ['datenschutz.html', 'de'], '/privacy': ['privacy.html', 'en'], '/privacy.html': ['privacy.html', 'en'], '/about': ['about.html', 'en'], '/about.html': ['about.html', 'en'], '/terms': ['terms.html', 'en'], '/terms.html': ['terms.html', 'en'] };
     const page = PAGES[url.pathname.replace(/\/$/, '') || '/'];
     if (page) { servePage(res, ...page); return; }
     const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);

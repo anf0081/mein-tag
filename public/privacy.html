@@ -1,63 +1,118 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Privacy policy – Mein Tag</title>
+  <title>Privacy Policy – Mein Tag</title>
   <style>
     body { margin: 0; background: #FBF9F4; color: #1D1C19; font: 16px/1.6 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; }
-    main { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; }
-    h1 { font-size: 28px; line-height: 36px; font-weight: 500; margin: 0 0 8px; }
-    h2 { font-size: 18px; font-weight: 500; margin: 32px 0 8px; }
+    main { max-width: 720px; margin: 0 auto; padding: 40px 20px 64px; }
+    h1 { font-size: 30px; line-height: 38px; font-weight: 500; margin: 0 0 8px; }
+    h2 { font-size: 20px; font-weight: 500; margin: 36px 0 8px; }
+    h3 { font-size: 17px; font-weight: 500; margin: 20px 0 4px; }
     p, li { color: #2F2D29; }
     a { color: #3E6B4B; }
     .muted { color: #4A4740; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    th, td { text-align: left; padding: 8px; border-top: 1px solid #E2DDD1; vertical-align: top; }
+    th { font-weight: 500; }
+    .brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: #1D1C19; font-size: 20px; font-weight: 500; margin-bottom: 28px; }
+    .brand img { border-radius: 11px; }
   </style>
 </head>
 <body>
 <main>
-  <h1>Privacy policy</h1>
-  <p class="muted">Mein Tag – personal assistant app · This instance is run by {{OPERATOR}} · <a href="/datenschutz">Deutsche Fassung</a></p>
+  <a class="brand" href="/about"><img src="/logo.svg" alt="" width="44" height="44"><span>Mein Tag</span></a>
+  <h1>Privacy Policy for Mein Tag</h1>
+  <p class="muted">Effective date: 2 December 2026 · App: Mein Tag (assistant.annikafriese.de) · Operator: {{OPERATOR}} · <a href="/datenschutz">Deutsche Fassung</a></p>
 
-  <h2>What this is</h2>
-  <p>“Mein Tag” is a self-hosted, open-source app for personal day planning. This instance is run by {{OPERATOR}} on their own server, for their own day planning and for a few personally invited people. There is no public sign-up: further accounts can only be created with a one-time invite link. Each account has separate data and its own password. Whoever runs the server can, as administrator, technically access the data stored on it.</p>
+  <p>This Privacy Policy explains what data the Mein Tag app (“Mein Tag”, “the app”, “we”) collects, how we use, share, protect and delete it, and which choices you have. It applies to the Mein Tag instance at assistant.annikafriese.de, which is operated by {{OPERATOR}}.</p>
 
-  <h2>What data is processed</h2>
+  <h2>1. About the app</h2>
+  <p>Mein Tag is a personal day-planning assistant. Users chat with it to keep track of tasks, routines, birthdays and goals, and receive a daily plan (“morning brief”). It is a private, invitation-only service: there is no public sign-up, accounts are created only through one-time invite links from the operator, and each account has separate data and its own password. Mein Tag is a text-based productivity tool; it does not create, edit or analyse images.</p>
+
+  <h2>2. Data we collect</h2>
+  <h3>2.1 Data you provide</h3>
   <ul>
-    <li>Content you enter in the chat or the app (for example tasks, appointments, birthdays, notes, preferences, goals).</li>
-    <li>If you connect a Google account: events from your Google Calendar and tasks from the Google Tasks lists “{{TASKLIST}}” and “{{TODAYLIST}}” (see “Google user data” below).</li>
-    <li>The location and any extra weather locations you set (for weather, weather warnings and public holidays).</li>
-    <li>Technical data for push notifications (one browser-generated address per device).</li>
+    <li>Account data: username, display name and a password (stored only as a salted scrypt hash).</li>
+    <li>Content you enter in the chat or the app, for example tasks, routines, appointments, birthdays, notes, preferences and goals.</li>
+    <li>Settings such as language, location for the weather, and an optional profile picture.</li>
+    <li>An API key for an AI service, if you add one (see section 5).</li>
+  </ul>
+  <h3>2.2 Google user data (only if you connect a Google account)</h3>
+  <p>Connecting Google is optional. If you connect it, Mein Tag requests the following permissions and accesses only this data:</p>
+  <table>
+    <tr><th>Permission (scope)</th><th>Google user data accessed</th></tr>
+    <tr><td>Google Calendar, read only (calendar.readonly)</td><td>Your calendar events (title, date, start and end time, location) and the primary calendar’s address, so the app can show which account is connected.</td></tr>
+    <tr><td>Google Calendar events (calendar.events)</td><td>Permission to create, change or delete individual calendar events when you ask for it.</td></tr>
+    <tr><td>Google Tasks (tasks)</td><td>The tasks in two task lists the app creates for you (“{{TASKLIST}}” and “{{TODAYLIST}}”): title, due date, notes and completion status.</td></tr>
+  </table>
+  <p>We also store the OAuth access token Google issues for your account. We do not access your Gmail, contacts, Drive or any other Google data.</p>
+  <h3>2.3 Technical data</h3>
+  <ul>
+    <li>A session cookie that keeps you signed in (90 days).</li>
+    <li>For push notifications: one encrypted push address per device, generated by your browser.</li>
+    <li>Short-lived server logs (for example error messages) needed to run the service.</li>
   </ul>
 
-  <h2>Google user data</h2>
+  <h2>3. How we use your data</h2>
+  <p>We use your data only to provide the features you see in the app:</p>
   <ul>
-    <li><strong>What is accessed:</strong> calendar events (read), creating, changing or deleting calendar events, and Google Tasks.</li>
-    <li><strong>How it is used:</strong> to show your upcoming appointments, to build your daily plan and morning brief, to create, move or delete an appointment only when you explicitly ask for it, and to keep the two task lists above in sync in both directions.</li>
-    <li><strong>Storage:</strong> the access token and copies of your tasks are stored on this server. Calendar events are fetched when needed; they are only kept as part of your morning briefs and chat history, which disappear after the period you choose in the app (7 days to 1 year).</li>
-    <li><strong>Sharing:</strong> to answer you and write your brief, the relevant appointments and tasks are sent to the AI service configured for your account ({{AI}}). Google user data is not sold, not used for advertising, not shared with anyone else, and not used to develop or train AI models.</li>
-    <li><strong>Deletion:</strong> disconnecting Google in the app (“About you → Connected”) revokes and deletes the stored access token. You can also revoke access at <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</li>
+    <li><strong>Calendar events</strong> are used to show your upcoming appointments in the Overview and to build a realistic daily plan and morning brief around your fixed appointments.</li>
+    <li><strong>Creating, changing or deleting events</strong> happens only when you explicitly ask for it in the chat (for example “add the dentist on Friday at 10”); the app confirms each change.</li>
+    <li><strong>Google Tasks</strong> data is used to keep your to-do list in sync in both directions, so you can also see and tick off tasks in Google Tasks and its widget.</li>
+    <li>Your own content is used to answer you in the chat, send reminders and write your morning brief.</li>
   </ul>
-  <p>Mein Tag’s use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+  <p>We do <strong>not</strong> use Google user data or any other personal data for advertising (including targeted, personalised, retargeted or interest-based advertising), we do not sell it, we do not share it with data brokers or information resellers, we do not use it to determine credit-worthiness or for lending, and we do not use it to build databases or user profiles for any other purpose.</p>
 
-  <h2>Where data is stored and who receives it</h2>
+  <h2>4. Sharing, transfer and disclosure</h2>
+  <p>We do not sell, rent or trade your data. We share data only with the following service providers, and only as far as needed to provide the feature you use:</p>
   <ul>
-    <li><strong>Own server:</strong> all data is stored on the operator’s server{{SERVER_LOCATION}}.</li>
-    <li><strong>AI service ({{AI}}):</strong> chat messages and the context needed for an answer are sent to this provider’s API for processing.</li>
-    <li><strong>Google:</strong> calendar and task data is read and changed through Google’s official APIs.</li>
-    <li><strong>Open-Meteo:</strong> the coordinates of your locations are sent to open-meteo.com for the weather forecast.</li>
-    <li><strong>News and warnings:</strong> headlines come from public RSS feeds (for example tagesschau, BBC, RTP and feeds you add), public holidays from date.nager.at, weather warnings from the national weather service (for example IPMA, Met Office, MeteoAlarm, INMET). Only for places in Germany (DWD via api.brightsky.dev) and the USA (api.weather.gov) are coordinates transmitted.</li>
-    <li><strong>Push services:</strong> notifications are delivered encrypted through your browser’s push service (for example Google for Chrome).</li>
+    <li><strong>AI service ({{AI}}):</strong> to write chat replies and your morning brief, the messages and the context needed for the answer (for example today’s appointments and open tasks) are sent to the AI service configured for your account, solely to generate that answer for you.</li>
+    <li><strong>Google:</strong> calendar and task data is read and changed through Google’s official APIs, on your behalf.</li>
+    <li><strong>Open-Meteo:</strong> the coordinates of the places you set are sent to open-meteo.com for the weather forecast. No other personal data is sent.</li>
+    <li><strong>Weather warnings, news and holidays:</strong> public lists are downloaded from national weather services, public RSS feeds and date.nager.at. Only for places in Germany (api.brightsky.dev) and the USA (api.weather.gov) are the coordinates of your places sent.</li>
+    <li><strong>Push services:</strong> notifications are delivered end-to-end encrypted through your browser’s push service (for example Google for Chrome).</li>
   </ul>
-  <p>Data is not sold, not used for advertising, and not passed on to anyone else.</p>
+  <p>We may disclose data if required by law. Apart from that, we do not transfer or disclose your data to third parties.</p>
 
-  <h2>Deleting your data</h2>
-  <p>In the app under “About you” you can delete all your content and disconnect Google at any time. The server keeps daily backups for 14 days, after which deleted data is gone completely. The operator can also delete your whole account including its data on request.</p>
+  <h2>5. AI and machine learning</h2>
+  <p>Mein Tag uses an AI language model only to provide user-facing features: chat replies and the morning brief. We do not use Google user data to develop, improve or train generalised or non-personalised AI or machine-learning models, and we do not transfer Google user data to third parties for that purpose. Mein Tag does not generate images and does not use Google APIs or Google user data to create AI-generated intimate imagery or any other sexual, deceptive or harmful content.</p>
 
-  <h2>Contact</h2>
-  <p>Responsible: {{OPERATOR}}{{CONTACT}}</p>
+  <h2>6. How we protect your data</h2>
+  <ul>
+    <li>All connections to the app use HTTPS (TLS encryption in transit).</li>
+    <li>Data is stored on the operator’s own server{{SERVER_LOCATION}}; data files are readable only by the app’s system user.</li>
+    <li>Passwords are stored only as salted scrypt hashes. Sign-in attempts are rate-limited.</li>
+    <li>OAuth tokens and API keys are stored only on the server and are never sent back to the browser.</li>
+    <li>Accounts are separated: each account can only access its own data.</li>
+    <li>Access to the server is limited to the operator.</li>
+  </ul>
 
-  <p class="muted"><a href="/about">About Mein Tag</a> · <a href="/">Open the app</a></p>
+  <h2>7. Data retention and deletion</h2>
+  <ul>
+    <li><strong>Google access token:</strong> kept until you disconnect Google. Disconnecting (“About you → Connected → Disconnect”) revokes the token at Google and deletes it from our server immediately.</li>
+    <li><strong>Calendar events:</strong> fetched when needed and not stored separately. They appear in your morning briefs and chat history, which are deleted automatically after the period you choose in the app (7 days, 30 days or 1 year).</li>
+    <li><strong>Tasks and your other content:</strong> kept as long as your account exists or until you delete them. “About you → Delete everything” deletes all your content at once.</li>
+    <li><strong>Backups:</strong> the server keeps daily backups for 14 days; after that, deleted data is permanently gone.</li>
+    <li><strong>Account deletion:</strong> you can ask the operator to delete your account at any time (contact below). The account and all its data are then deleted; backups expire within 14 days.</li>
+  </ul>
+  <p>You can also revoke Mein Tag’s access to your Google account at any time at <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</p>
+
+  <h2>8. Your rights</h2>
+  <p>You have the right to access, correct, export and delete your personal data, to restrict or object to its processing, and to lodge a complaint with a data protection authority. To exercise these rights, contact the operator (section 11). Data is processed to provide the service you requested (Art. 6(1)(b) GDPR) and, for optional features such as connecting Google, based on your consent, which you can withdraw at any time by disconnecting.</p>
+
+  <h2>9. Children</h2>
+  <p>Mein Tag is not directed at children under 16 and is only available to people personally invited by the operator.</p>
+
+  <h2>10. Google API Services User Data Policy</h2>
+  <p>Mein Tag’s use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+  <h2>11. Changes and contact</h2>
+  <p>If we change how we use your data, we will update this policy and its effective date and inform users in the app. Responsible for data processing: {{OPERATOR}}{{CONTACT}}.</p>
+
+  <p class="muted"><a href="/about">About Mein Tag</a> · <a href="/terms">Terms of Use</a> · <a href="/">Sign in</a></p>
 </main>
 </body>
 </html>

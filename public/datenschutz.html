@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Datenschutz – Mein Tag</title>
@@ -12,10 +13,13 @@
     p, li { color: #2F2D29; }
     a { color: #3E6B4B; }
     .muted { color: #4A4740; font-size: 14px; }
+    .brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: #1D1C19; font-size: 20px; font-weight: 500; margin-bottom: 28px; }
+    .brand img { border-radius: 11px; }
   </style>
 </head>
 <body>
 <main>
+  <a class="brand" href="/about"><img src="/logo.svg" alt="" width="44" height="44"><span>Mein Tag</span></a>
   <h1>Datenschutzerklärung</h1>
   <p class="muted">Mein Tag – persönliche Assistenz-App · Diese Instanz betreibt: {{OPERATOR}} · <a href="/privacy">English version</a></p>
 
@@ -49,6 +53,9 @@
     <li><strong>Weitergabe:</strong> Damit die KI antworten und den Brief schreiben kann, werden die nötigen Termine und Aufgaben an den eingestellten KI-Anbieter ({{AI}}) gesendet. Google-Daten werden nicht verkauft, nicht für Werbung genutzt, an niemanden sonst weitergegeben und nicht zum Entwickeln oder Trainieren von KI-Modellen verwendet.</li>
   </ul>
   <p>Die Verwendung von Informationen, die über Google-APIs empfangen werden, hält sich an die <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use). Google-Daten werden ausschließlich für die Funktionen der App verwendet.</p>
+
+  <h2>Schutz der Daten</h2>
+  <p>Alle Verbindungen laufen verschlüsselt über HTTPS. Die Daten liegen auf dem eigenen Server der Betreiberin bzw. des Betreibers und sind nur für den Systembenutzer der App lesbar. Passwörter werden nur als gesalzener scrypt-Hash gespeichert, Anmeldeversuche sind begrenzt. Zugriffsschlüssel für Google und KI-Anbieter bleiben auf dem Server und werden nie an den Browser geschickt. Jedes Konto sieht nur seine eigenen Daten.</p>
 
   <h2>Löschen</h2>
   <p>In der App können unter „Über dich“ jederzeit alle Inhalte gelöscht und die Google-Verbindung getrennt werden; beim Trennen wird der Zugriffsschlüssel widerrufen und gelöscht. Der Server bewahrt tägliche Sicherungskopien 14 Tage auf, danach sind gelöschte Daten vollständig weg. Auf Wunsch löscht die Betreiberin bzw. der Betreiber auch das ganze Konto samt Daten. Der Google-Zugriff lässt sich zusätzlich unter <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a> widerrufen.</p>

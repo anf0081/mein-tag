@@ -213,12 +213,13 @@ test('Öffentliche Seiten für Google: /about, /privacy und /datenschutz ohne An
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${app.server.address().port}`;
   try {
-    for (const p of ['/about', '/privacy', '/datenschutz']) {
+    for (const p of ['/about', '/privacy', '/datenschutz', '/terms']) {
       const r = await fetch(base + p); const t = await r.text();
       assert.equal(r.status, 200, p);
       assert.ok(!t.includes('{{'), `${p}: Platzhalter ersetzt`);
       assert.ok(t.includes('Annika Friese'), `${p}: Betreiberin genannt`);
       assert.match(t, /Limited Use/, `${p}: Limited-Use-Hinweis`);
+      if (p !== '/datenschutz') assert.match(t, /NCII|intimate imagery/, `${p}: NCII ausgeschlossen`);
     }
     assert.match(await (await fetch(`${base}/about`)).text(), /href="\/privacy"/, 'Startseite verlinkt die Datenschutzerklärung');
   } finally { app.stopAll(); app.server.close(); }
