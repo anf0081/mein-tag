@@ -17,7 +17,7 @@
 <body>
 <main>
   <h1>Datenschutzerklärung</h1>
-  <p class="muted">Mein Tag – persönliche Assistenz-App · Diese Instanz betreibt: {{OPERATOR}}</p>
+  <p class="muted">Mein Tag – persönliche Assistenz-App · Diese Instanz betreibt: {{OPERATOR}} · <a href="/privacy">English version</a></p>
 
   <h2>Worum es geht</h2>
   <p>„Mein Tag“ ist eine selbst gehostete Open-Source-App für die persönliche Tagesplanung. Diese Instanz wird von {{OPERATOR}} auf einem eigenen Server betrieben und für die persönliche Tagesplanung der Betreiberin bzw. des Betreibers und persönlich eingeladener Personen genutzt. Es gibt keine öffentliche Registrierung: Weitere Konten entstehen nur über einmalige Einladungslinks. Jedes Konto hat getrennte Daten und ein eigenes Passwort. Wer den Server betreibt, hat als Administrator technisch Zugriff auf die dort gespeicherten Daten.</p>
@@ -42,15 +42,21 @@
   <p>Daten werden nicht verkauft, nicht für Werbung genutzt und an niemanden sonst weitergegeben.</p>
 
   <h2>Nutzung von Google-Daten</h2>
+  <ul>
+    <li><strong>Worauf zugegriffen wird:</strong> Kalendertermine (lesen), Termine anlegen, ändern oder löschen sowie Google Aufgaben.</li>
+    <li><strong>Wofür:</strong> um kommende Termine anzuzeigen, den Tagesplan und Morgenbrief zu erstellen, Termine nur auf ausdrücklichen Wunsch im Chat anzulegen, zu verschieben oder zu löschen, und um die beiden Aufgaben-Listen in beide Richtungen abzugleichen.</li>
+    <li><strong>Speicherung:</strong> Der Zugriffsschlüssel und Kopien der Aufgaben liegen auf diesem Server. Termine werden bei Bedarf abgerufen und nur als Teil von Morgenbriefen und Chatverlauf aufbewahrt, die nach der in der App gewählten Frist verschwinden (7 Tage bis 1 Jahr).</li>
+    <li><strong>Weitergabe:</strong> Damit die KI antworten und den Brief schreiben kann, werden die nötigen Termine und Aufgaben an den eingestellten KI-Anbieter ({{AI}}) gesendet. Google-Daten werden nicht verkauft, nicht für Werbung genutzt, an niemanden sonst weitergegeben und nicht zum Entwickeln oder Trainieren von KI-Modellen verwendet.</li>
+  </ul>
   <p>Die Verwendung von Informationen, die über Google-APIs empfangen werden, hält sich an die <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use). Google-Daten werden ausschließlich für die Funktionen der App verwendet.</p>
 
   <h2>Löschen</h2>
-  <p>In der App können unter „Über dich“ jederzeit alle gespeicherten Daten gelöscht und die Google-Verbindung getrennt werden. Der Google-Zugriff lässt sich zusätzlich unter <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a> widerrufen.</p>
+  <p>In der App können unter „Über dich“ jederzeit alle Inhalte gelöscht und die Google-Verbindung getrennt werden; beim Trennen wird der Zugriffsschlüssel widerrufen und gelöscht. Der Server bewahrt tägliche Sicherungskopien 14 Tage auf, danach sind gelöschte Daten vollständig weg. Auf Wunsch löscht die Betreiberin bzw. der Betreiber auch das ganze Konto samt Daten. Der Google-Zugriff lässt sich zusätzlich unter <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a> widerrufen.</p>
 
   <h2>Kontakt</h2>
   <p>Verantwortlich: {{OPERATOR}}{{CONTACT}}</p>
 
-  <p class="muted"><a href="/">Zur App</a></p>
+  <p class="muted"><a href="/about">Über Mein Tag</a> · <a href="/">Zur App</a></p>
 </main>
 </body>
 </html>

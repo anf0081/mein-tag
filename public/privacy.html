@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy – Mein Tag</title>
+  <style>
+    body { margin: 0; background: #FBF9F4; color: #1D1C19; font: 16px/1.6 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; }
+    h1 { font-size: 28px; line-height: 36px; font-weight: 500; margin: 0 0 8px; }
+    h2 { font-size: 18px; font-weight: 500; margin: 32px 0 8px; }
+    p, li { color: #2F2D29; }
+    a { color: #3E6B4B; }
+    .muted { color: #4A4740; font-size: 14px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Privacy policy</h1>
+  <p class="muted">Mein Tag – personal assistant app · This instance is run by {{OPERATOR}} · <a href="/datenschutz">Deutsche Fassung</a></p>
+
+  <h2>What this is</h2>
+  <p>“Mein Tag” is a self-hosted, open-source app for personal day planning. This instance is run by {{OPERATOR}} on their own server, for their own day planning and for a few personally invited people. There is no public sign-up: further accounts can only be created with a one-time invite link. Each account has separate data and its own password. Whoever runs the server can, as administrator, technically access the data stored on it.</p>
+
+  <h2>What data is processed</h2>
+  <ul>
+    <li>Content you enter in the chat or the app (for example tasks, appointments, birthdays, notes, preferences, goals).</li>
+    <li>If you connect a Google account: events from your Google Calendar and tasks from the Google Tasks lists “{{TASKLIST}}” and “{{TODAYLIST}}” (see “Google user data” below).</li>
+    <li>The location and any extra weather locations you set (for weather, weather warnings and public holidays).</li>
+    <li>Technical data for push notifications (one browser-generated address per device).</li>
+  </ul>
+
+  <h2>Google user data</h2>
+  <ul>
+    <li><strong>What is accessed:</strong> calendar events (read), creating, changing or deleting calendar events, and Google Tasks.</li>
+    <li><strong>How it is used:</strong> to show your upcoming appointments, to build your daily plan and morning brief, to create, move or delete an appointment only when you explicitly ask for it, and to keep the two task lists above in sync in both directions.</li>
+    <li><strong>Storage:</strong> the access token and copies of your tasks are stored on this server. Calendar events are fetched when needed; they are only kept as part of your morning briefs and chat history, which disappear after the period you choose in the app (7 days to 1 year).</li>
+    <li><strong>Sharing:</strong> to answer you and write your brief, the relevant appointments and tasks are sent to the AI service configured for your account ({{AI}}). Google user data is not sold, not used for advertising, not shared with anyone else, and not used to develop or train AI models.</li>
+    <li><strong>Deletion:</strong> disconnecting Google in the app (“About you → Connected”) revokes and deletes the stored access token. You can also revoke access at <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</li>
+  </ul>
+  <p>Mein Tag’s use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+  <h2>Where data is stored and who receives it</h2>
+  <ul>
+    <li><strong>Own server:</strong> all data is stored on the operator’s server{{SERVER_LOCATION}}.</li>
+    <li><strong>AI service ({{AI}}):</strong> chat messages and the context needed for an answer are sent to this provider’s API for processing.</li>
+    <li><strong>Google:</strong> calendar and task data is read and changed through Google’s official APIs.</li>
+    <li><strong>Open-Meteo:</strong> the coordinates of your locations are sent to open-meteo.com for the weather forecast.</li>
+    <li><strong>News and warnings:</strong> headlines come from public RSS feeds (for example tagesschau, BBC, RTP and feeds you add), public holidays from date.nager.at, weather warnings from the national weather service (for example IPMA, Met Office, MeteoAlarm, INMET). Only for places in Germany (DWD via api.brightsky.dev) and the USA (api.weather.gov) are coordinates transmitted.</li>
+    <li><strong>Push services:</strong> notifications are delivered encrypted through your browser’s push service (for example Google for Chrome).</li>
+  </ul>
+  <p>Data is not sold, not used for advertising, and not passed on to anyone else.</p>
+
+  <h2>Deleting your data</h2>
+  <p>In the app under “About you” you can delete all your content and disconnect Google at any time. The server keeps daily backups for 14 days, after which deleted data is gone completely. The operator can also delete your whole account including its data on request.</p>
+
+  <h2>Contact</h2>
+  <p>Responsible: {{OPERATOR}}{{CONTACT}}</p>
+
+  <p class="muted"><a href="/about">About Mein Tag</a> · <a href="/">Open the app</a></p>
+</main>
+</body>
+</html>

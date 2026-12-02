@@ -565,17 +565,21 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
   }
 
   /** Datenschutzseite mit den Angaben der Betreiberin/des Betreibers dieser Instanz (aus der .env). */
-  function servePrivacy(res) {
+  /** Öffentliche Seiten mit Angaben aus der .env: Datenschutz (de/en) und die Startseite für Google (/about). */
+  function servePage(res, file, lang) {
     const h = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const en = lang === 'en';
     const op = env.PRIVACY_OPERATOR?.trim();
     const contact = env.PRIVACY_CONTACT?.trim();
-    const contactHtml = !contact ? '' : /^https?:\/\//.test(contact) ? `, erreichbar über <a href="${h(contact)}">${h(contact.replace(/^https?:\/\//, ''))}</a>`
-      : contact.includes('@') ? `, erreichbar unter <a href="mailto:${h(contact)}">${h(contact)}</a>` : `, ${h(contact)}`;
+    const reach = en ? ['reachable via', 'reachable at'] : ['erreichbar über', 'erreichbar unter'];
+    const contactHtml = !contact ? '' : /^https?:\/\//.test(contact) ? `, ${reach[0]} <a href="${h(contact)}">${h(contact.replace(/^https?:\/\//, ''))}</a>`
+      : contact.includes('@') ? `, ${reach[1]} <a href="mailto:${h(contact)}">${h(contact)}</a>` : `, ${h(contact)}`;
     const ai = { anthropic: 'Anthropic, Claude', deepseek: 'DeepSeek' }[state.ai?.provider || env.AI_PROVIDER || 'anthropic'] || 'Anthropic, Claude';
-    const html = fs.readFileSync(path.join(PUB, 'datenschutz.html'), 'utf8')
-      .replaceAll('{{OPERATOR}}', op ? h(op) : 'die Betreiberin bzw. der Betreiber dieser Instanz (Angabe fehlt: PRIVACY_OPERATOR in der .env setzen)')
+    const loc = env.PRIVACY_SERVER_LOCATION?.trim();
+    const html = fs.readFileSync(path.join(PUB, file), 'utf8')
+      .replaceAll('{{OPERATOR}}', op ? h(op) : en ? 'the operator of this instance (missing: set PRIVACY_OPERATOR in .env)' : 'die Betreiberin bzw. der Betreiber dieser Instanz (Angabe fehlt: PRIVACY_OPERATOR in der .env setzen)')
       .replaceAll('{{CONTACT}}', contactHtml)
-      .replaceAll('{{SERVER_LOCATION}}', env.PRIVACY_SERVER_LOCATION?.trim() ? ` (Standort: ${h(env.PRIVACY_SERVER_LOCATION.trim())})` : '')
+      .replaceAll('{{SERVER_LOCATION}}', loc ? (en ? ` (location: ${h(loc)})` : ` (Standort: ${h(loc)})`) : '')
       .replaceAll('{{AI}}', h(ai))
       .replaceAll('{{TASKLIST}}', h(env.GOOGLE_TASKLIST?.trim() && env.GOOGLE_TASKLIST.trim() !== 'Mein Tag' ? env.GOOGLE_TASKLIST.trim() : 'Alle Aufgaben'))
       .replaceAll('{{TODAYLIST}}', h(env.GOOGLE_TODAY_LIST || 'Heute'));
@@ -584,7 +588,9 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
   }
 
   function serveStatic(req, res, url) {
-    if (url.pathname === '/datenschutz.html' || url.pathname === '/datenschutz' || url.pathname === '/privacy') { servePrivacy(res); return; }
+    const PAGES = { '/datenschutz': ['datenschutz.html', 'de'], '/datenschutz.html': ['datenschutz.html', 'de'], '/privacy': ['privacy.html', 'en'], '/privacy.html': ['privacy.html', 'en'], '/about': ['about.html', 'en'], '/about.html': ['about.html', 'en'] };
+    const page = PAGES[url.pathname.replace(/\/$/, '') || '/'];
+    if (page) { servePage(res, ...page); return; }
     const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
     const file = path.join(PUB, path.normalize(rel));
     if (!file.startsWith(PUB + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404).end('not found'); return; }

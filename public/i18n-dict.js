@@ -130,6 +130,8 @@ add('Foto hochladen', 'Upload photo', 'Carregar foto');
 add('Noch kein Bild', 'No picture yet', 'Ainda sem imagem');
 add('Sprache', 'Language', 'Idioma');
 // Konten und Einladungen
+add('Über Mein Tag', 'About Mein Tag', 'Sobre o Mein Tag');
+add('Datenschutz', 'Privacy', 'Privacidade');
 add('Dein Benutzername', 'Your username', 'O teu nome de utilizador');
 add('z. B. annika', 'e.g. annika', 'p. ex. annika');
 add('Benutzername gespeichert', 'Username saved', 'Nome de utilizador guardado');

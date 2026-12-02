@@ -366,9 +366,15 @@ function renderToday() {
   if (d.events === null) {
     html += '<section class="section"><h2>Kommende Termine</h2><div class="item"><span class="s">Google Kalender ist noch nicht verbunden.</span></div></section>';
   } else if (d.events?.some((e) => e.date > d.date)) {
-    html += '<section class="section" aria-label="Kommende Termine"><h2>Kommende Termine</h2>' + d.events.filter((e) => e.date > d.date).slice(0, 12).map((e) => `
-      <div class="item"><span class="time">${e.all_day ? 'Tag' : esc(e.start)}</span>
-        <div class="grow"><p class="t">${esc(e.title)}</p><p class="s">${esc(relDay(e.date, d.date))}${e.all_day ? ' · ganztägig' : ` · ${esc(e.start)}–${esc(e.end)}`}</p></div></div>`).join('') + '</section>';
+    // Datum links (nur beim ersten Termin eines Tages), rechts Titel und Uhrzeit
+    const dd = (D) => new Date(`${D}T12:00:00`);
+    const top = (D) => (dayDiff(d.date, D) === 1 ? tr('Morgen') : dd(D).toLocaleDateString(locale(), { weekday: 'short' }).replace('.', ''));
+    let prev = null;
+    html += '<section class="section" aria-label="Kommende Termine"><h2>Kommende Termine</h2>' + d.events.filter((e) => e.date > d.date).slice(0, 12).map((e) => {
+      const first = e.date !== prev; prev = e.date;
+      return `<div class="item${first ? ' day-first' : ' day-cont'}"><span class="date-col"${first ? ` aria-label="${esc(longDay(e.date))}"` : ' aria-hidden="true"'}>${first ? `<span class="wd">${esc(top(e.date))}</span><span class="dm">${esc(dd(e.date).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit' }))}</span>` : ''}</span>
+        <div class="grow"><p class="t">${esc(e.title)}</p><p class="s">${e.all_day ? 'ganztägig' : `${esc(e.start)}–${esc(e.end)}`}</p></div></div>`;
+    }).join('') + '</section>';
   }
   const dated = d.todos.filter((t) => t.due);
   const relevant = dated.filter((t) => t.overdue || t.today || dayDiff(d.date, t.due) <= 7);

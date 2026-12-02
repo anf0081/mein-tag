@@ -101,9 +101,18 @@ test('Server mit Einladung: getrennte Daten, getrennte Schlüssel, Verwaltung nu
     assert.equal(g.status, 200);
     assert.ok(fs.existsSync(path.join(dir, 'users', g.j.account.id, 'state.json')));
 
-    app.owner.state.todos.push({ id: 'o1', title: 'Geheime Aufgabe der Besitzerin', due: null, priority: 2, done: false });
-    const today = await call('/api/today', null, g.cookie);
-    assert.ok(!JSON.stringify(today.j).includes('Geheime Aufgabe'), 'Gast sieht keine Daten der Besitzerin');
+    const O = app.owner.state;
+    O.todos.push({ id: 'o1', title: 'Geheime Aufgabe der Besitzerin', due: null, priority: 2, done: false });
+    O.recurring.push({ id: 'r1', title: 'Geheime Routine Hühner', every: 1, unit: 'days', next_due: '2026-01-01' });
+    O.entities.push({ id: 'e1', kind: 'hobby', name: 'Geheimes Hobby Contact Dance' });
+    O.people.push({ id: 'p1', name: 'Geheime Person Mira', birthday: '2018-05-05' });
+    O.memory.push({ id: 'm1', text: 'Geheime Erinnerung der Besitzerin' });
+    O.chat_log.push({ id: 'c1', ts: Date.now(), role: 'user', text: 'Geheimer Chat der Besitzerin' });
+    O.profile.about = 'Geheimes Profil der Besitzerin';
+    const seen = JSON.stringify([(await call('/api/today', null, g.cookie)).j, (await call('/api/profile', null, g.cookie)).j, (await call('/api/chat', null, g.cookie)).j]);
+    assert.ok(!seen.includes('Geheim'), 'Gast sieht keine Daten der Besitzerin');
+    const gState = app.instances.get(g.j.account.id).state;
+    assert.ok(!JSON.stringify(gState).includes('Geheim'), 'nichts davon im Zustand des Gastes');
     const prof = await call('/api/profile', null, g.cookie);
     assert.equal(prof.j.name, 'Lisa'); assert.equal(prof.j.language, 'en');
     assert.equal(prof.j.account.is_owner, false);
@@ -195,5 +204,22 @@ test('Besitzerin kann sich mit eigenem Benutzernamen anmelden; Gäste können ih
     assert.throws(() => app.accounts.acceptInvite(token, { username: 'annika', password: 'langespasswort' }), /gibt es schon/);
     app.accounts.acceptInvite(token, { username: 'lisa', password: 'langespasswort' });
     assert.throws(() => app.accounts.setOwnerUsername('lisa'), /gibt es schon/);
+  } finally { app.stopAll(); app.server.close(); }
+});
+
+test('Öffentliche Seiten für Google: /about, /privacy und /datenschutz ohne Anmeldung, Angaben ausgefüllt', async () => {
+  const dir = tmp();
+  const app = createApp({ APP_PASSWORD: 'besitzerin123', DATA_FILE: path.join(dir, 'state.json'), GOOGLE_TASKS: '0', PRIVACY_OPERATOR: 'Annika Friese', PRIVACY_CONTACT: 'https://annikafriese.de' }, { start: false });
+  await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${app.server.address().port}`;
+  try {
+    for (const p of ['/about', '/privacy', '/datenschutz']) {
+      const r = await fetch(base + p); const t = await r.text();
+      assert.equal(r.status, 200, p);
+      assert.ok(!t.includes('{{'), `${p}: Platzhalter ersetzt`);
+      assert.ok(t.includes('Annika Friese'), `${p}: Betreiberin genannt`);
+      assert.match(t, /Limited Use/, `${p}: Limited-Use-Hinweis`);
+    }
+    assert.match(await (await fetch(`${base}/about`)).text(), /href="\/privacy"/, 'Startseite verlinkt die Datenschutzerklärung');
   } finally { app.stopAll(); app.server.close(); }
 });

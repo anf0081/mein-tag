@@ -60,6 +60,8 @@ h1, h2, h3, p { margin: 0; }
 .login-inner { width: 100%; max-width: 400px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; text-align: center; align-items: center; }
 .login-inner form { width: 100%; text-align: left; margin-top: 16px; }
 .login-icon { border-radius: 24px; }
+.login-links { margin-top: 24px; text-align: center; color: var(--on-var); }
+.login-links a { color: var(--primary); }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .invite-link { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break: break-all; user-select: all; }
 .only-dark, .dark .only-light { display: none; }
@@ -151,6 +153,10 @@ h1, h2, h3, p { margin: 0; }
 .item .s { font-size: 14px; line-height: 20px; color: var(--on-var); }
 .item .s.overdue { color: var(--error); font-weight: 500; display: flex; align-items: center; gap: 4px; }
 .item .time { width: 48px; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; flex: none; }
+.item .date-col { width: 56px; flex: none; display: flex; flex-direction: column; align-self: flex-start; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.date-col .wd { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--primary); text-transform: capitalize; }
+.date-col .dm { font-size: 12px; line-height: 16px; color: var(--on-var); }
+.item.day-cont { border-top-color: transparent; }
 .item.done .t { color: var(--on-var); text-decoration: line-through; }
 .check { width: 48px; height: 48px; margin: -4px -14px -4px -14px; flex: none; display: flex; align-items: center; justify-content: center; }
 .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary); }
