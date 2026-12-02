@@ -1,0 +1,61 @@
+/* Gemeinsames Aussehen der öffentlichen Seiten: /about, /privacy, /terms, /datenschutz */
+@font-face { font-family: Roboto; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/fonts/roboto-latin.woff') format('woff'); }
+:root {
+  --bg: #FBF9F4; --on: #1D1C19; --text: #2F2D29; --muted: #4A4740; --card: #F3F0E8; --line: #E2DDD1;
+  --primary: #3E6B4B; --on-primary: #FFFFFF;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141613; --on: #E4E2DB; --text: #D9D6CE; --muted: #C3C0B6; --card: #1F221E; --line: #33372F; --primary: #A9D3B3; --on-primary: #10331C; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--on);
+  font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: clamp(16px, 0.35vw + 15px, 17px); line-height: 1.6;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+main { max-width: 720px; margin: 0 auto; padding: clamp(24px, 5vw, 48px) clamp(16px, 4vw, 24px) 64px; }
+
+/* Kopf: Logo + Name, auf allen Seiten gleich */
+.brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: var(--on); font-size: clamp(18px, 1vw + 14px, 20px); font-weight: 500; margin-bottom: clamp(20px, 4vw, 32px); }
+.brand img { width: clamp(40px, 6vw, 48px); height: auto; aspect-ratio: 1; border-radius: 24%; display: block; }
+.brand .dark { display: none; }
+@media (prefers-color-scheme: dark) { .brand .light { display: none; } .brand .dark { display: block; } }
+
+h1 { font-size: clamp(26px, 2.5vw + 18px, 34px); line-height: 1.2; font-weight: 500; margin: 0 0 8px; }
+h2 { font-size: clamp(18px, 0.8vw + 15px, 21px); line-height: 1.3; font-weight: 500; margin: 36px 0 8px; }
+h3 { font-size: 17px; font-weight: 500; margin: 20px 0 4px; }
+p, li { color: var(--text); overflow-wrap: anywhere; }
+ul { padding-left: 1.3em; }
+li + li { margin-top: 4px; }
+a { color: var(--primary); }
+strong { color: var(--on); font-weight: 500; }
+.muted, .meta { color: var(--muted); font-size: 0.875em; }
+.meta { margin: 0 0 24px; }
+.lead { font-size: 1.06em; color: var(--muted); margin: 0 0 8px; }
+
+/* Buttons und Karten (Startseite) */
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 8px; }
+.btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border-radius: 24px; text-decoration: none; font-weight: 500; }
+.btn.filled { background: var(--primary); color: var(--on-primary); }
+.btn.outlined { border: 1px solid var(--line); color: var(--on); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; margin-top: 12px; }
+.card { background: var(--card); border-radius: 16px; padding: 16px 18px; }
+.card strong { display: block; margin-bottom: 4px; }
+.card p { margin: 0; font-size: 0.9em; color: var(--muted); }
+
+/* Tabellen: auf schmalen Bildschirmen untereinander */
+table { width: 100%; border-collapse: collapse; font-size: 0.92em; margin-top: 8px; }
+th, td { text-align: left; padding: 10px 8px; border-top: 1px solid var(--line); vertical-align: top; color: var(--text); }
+th { font-weight: 500; color: var(--on); width: 38%; }
+@media (max-width: 560px) {
+  table, tbody, tr, th, td { display: block; width: 100%; }
+  tr { border-top: 1px solid var(--line); padding: 8px 0; }
+  th, td { border: 0; padding: 2px 0; }
+}
+
+/* Fuß: auf allen Seiten gleich */
+footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.875em; }
+footer nav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; }

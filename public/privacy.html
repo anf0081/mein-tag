@@ -1,32 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="icon" href="/favicon.ico" sizes="any">
-  <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy Policy – Mein Tag</title>
-  <style>
-    body { margin: 0; background: #FBF9F4; color: #1D1C19; font: 16px/1.6 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; }
-    main { max-width: 720px; margin: 0 auto; padding: 40px 20px 64px; }
-    h1 { font-size: 30px; line-height: 38px; font-weight: 500; margin: 0 0 8px; }
-    h2 { font-size: 20px; font-weight: 500; margin: 36px 0 8px; }
-    h3 { font-size: 17px; font-weight: 500; margin: 20px 0 4px; }
-    p, li { color: #2F2D29; }
-    a { color: #3E6B4B; }
-    .muted { color: #4A4740; font-size: 14px; }
-    table { width: 100%; border-collapse: collapse; font-size: 15px; }
-    th, td { text-align: left; padding: 8px; border-top: 1px solid #E2DDD1; vertical-align: top; }
-    th { font-weight: 500; }
-    .brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: #1D1C19; font-size: 20px; font-weight: 500; margin-bottom: 28px; }
-    .brand img { border-radius: 11px; }
-  </style>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/roboto-latin.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/public.css?v=1">
 </head>
 <body>
 <main>
-  <a class="brand" href="/about"><img src="/logo.svg" alt="" width="44" height="44"><span>Mein Tag</span></a>
+  <a class="brand" href="/about"><img class="light" src="/logo.svg" alt="" width="48" height="48"><img class="dark" src="/logo-dark.svg" alt="" width="48" height="48"><span>Mein Tag</span></a>
   <h1>Privacy Policy for Mein Tag</h1>
-  <p class="muted">Effective date: 2 December 2026 · App: Mein Tag (assistant.annikafriese.de) · Operator: {{OPERATOR}} · <a href="/datenschutz">Deutsche Fassung</a></p>
+  <p class="meta">Effective date: 2 December 2026 · App: Mein Tag (assistant.annikafriese.de) · Operator: {{OPERATOR}} · <a href="/datenschutz">Deutsche Fassung</a></p>
 
   <p>This Privacy Policy explains what data the Mein Tag app (“Mein Tag”, “the app”, “we”) collects, how we use, share, protect and delete it, and which choices you have. It applies to the Mein Tag instance at assistant.annikafriese.de, which is operated by {{OPERATOR}}.</p>
 
@@ -113,7 +100,10 @@
   <h2>11. Changes and contact</h2>
   <p>If we change how we use your data, we will update this policy and its effective date and inform users in the app. Responsible for data processing: {{OPERATOR}}{{CONTACT}}.</p>
 
-  <p class="muted"><a href="/about">About Mein Tag</a> · <a href="/terms">Terms of Use</a> · <a href="/">Sign in</a></p>
+  <footer>
+    Mein Tag · run by {{OPERATOR}}{{CONTACT}}
+    <nav><a href="/about">About</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Use</a><a href="/datenschutz">Datenschutz (Deutsch)</a><a href="https://github.com/anf0081/mein-tag" rel="noopener">Source code</a><a href="/">Sign in</a></nav>
+  </footer>
 </main>
 </body>
 </html>

@@ -1,28 +1,19 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <link rel="icon" href="/favicon.ico" sizes="any">
-  <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Datenschutz – Mein Tag</title>
-  <style>
-    body { margin: 0; background: #FBF9F4; color: #1D1C19; font: 16px/1.6 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; }
-    main { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; }
-    h1 { font-size: 28px; line-height: 36px; font-weight: 500; margin: 0 0 8px; }
-    h2 { font-size: 18px; font-weight: 500; margin: 32px 0 8px; }
-    p, li { color: #2F2D29; }
-    a { color: #3E6B4B; }
-    .muted { color: #4A4740; font-size: 14px; }
-    .brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: #1D1C19; font-size: 20px; font-weight: 500; margin-bottom: 28px; }
-    .brand img { border-radius: 11px; }
-  </style>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/roboto-latin.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/public.css?v=1">
 </head>
 <body>
 <main>
-  <a class="brand" href="/about"><img src="/logo.svg" alt="" width="44" height="44"><span>Mein Tag</span></a>
+  <a class="brand" href="/about"><img class="light" src="/logo.svg" alt="" width="48" height="48"><img class="dark" src="/logo-dark.svg" alt="" width="48" height="48"><span>Mein Tag</span></a>
   <h1>Datenschutzerklärung</h1>
-  <p class="muted">Mein Tag – persönliche Assistenz-App · Diese Instanz betreibt: {{OPERATOR}} · <a href="/privacy">English version</a></p>
+  <p class="meta">Mein Tag – persönliche Assistenz-App · Diese Instanz betreibt: {{OPERATOR}} · <a href="/privacy">English version</a></p>
 
   <h2>Worum es geht</h2>
   <p>„Mein Tag“ ist eine selbst gehostete Open-Source-App für die persönliche Tagesplanung. Diese Instanz wird von {{OPERATOR}} auf einem eigenen Server betrieben und für die persönliche Tagesplanung der Betreiberin bzw. des Betreibers und persönlich eingeladener Personen genutzt. Es gibt keine öffentliche Registrierung: Weitere Konten entstehen nur über einmalige Einladungslinks. Jedes Konto hat getrennte Daten und ein eigenes Passwort. Wer den Server betreibt, hat als Administrator technisch Zugriff auf die dort gespeicherten Daten.</p>
@@ -64,7 +55,10 @@
   <h2>Kontakt</h2>
   <p>Verantwortlich: {{OPERATOR}}{{CONTACT}}</p>
 
-  <p class="muted"><a href="/about">Über Mein Tag</a> · <a href="/">Zur App</a></p>
+  <footer>
+    Mein Tag · betrieben von {{OPERATOR}}{{CONTACT}}
+    <nav><a href="/about">Über Mein Tag</a><a href="/datenschutz">Datenschutz</a><a href="/privacy">Privacy Policy (English)</a><a href="/terms">Terms of Use (English)</a><a href="https://github.com/anf0081/mein-tag" rel="noopener">Quellcode</a><a href="/">Anmelden</a></nav>
+  </footer>
 </main>
 </body>
 </html>
