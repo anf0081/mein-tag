@@ -94,6 +94,18 @@ Die Warnung „Google hat diese App nicht überprüft“ ist bei einer eigenen A
 
 Für das Homescreen-Widget nimmst du das **Google-Aufgaben-Widget** und wählst die Liste „Heute“.
 
+## Weitere Konten (Einladungen)
+
+Du kannst Freundinnen und Freunden ein eigenes Konto auf deinem Server geben, ohne dass sie selbst etwas installieren müssen.
+
+1. **Über dich → Konten**: Name eintragen, **Einladen**. Du bekommst einen Link, den du per Messenger schickst.
+2. Die Person öffnet den Link, legt Benutzernamen und Passwort fest und landet direkt im Kennenlernen.
+3. Unter **Über dich → KI** trägt sie ihren **eigenen API-Schlüssel** ein. Ihren Google-Kalender verbindet sie unter **Verbunden** mit ihrem eigenen Google-Konto (über deine Google-App; die Warnung „nicht überprüft“ ist normal).
+
+Schutz vor Spam und Bots: Es gibt keine offene Registrierung. Jeder Link gilt nur einmal und 7 Tage. Fehlversuche bei Anmeldung und Einladung sind pro IP und pro Benutzername begrenzt, Passwörter werden mit scrypt gespeichert. Höchstzahl der Konten: `MAX_ACCOUNTS` in der `.env` (Standard 10).
+
+Getrennt pro Konto: alle Daten (`data/users/<id>/`), API-Schlüssel und Kosten, Google-Verbindung, Push-Geräte. Deine Schlüssel und dein Google-Zugang aus der `.env` gelten nur für dich. Konten kannst du jederzeit deaktivieren oder samt Daten löschen. Als Betreiberin hast du technisch Zugriff auf die Daten auf deinem Server – sag das den Leuten ehrlich.
+
 ## Lokal ausprobieren
 
 ```bash
@@ -109,9 +121,9 @@ Die KI wird nach Verbrauch abgerechnet. Mit DeepSeek sind das typischerweise wen
 
 ## Datenschutz und Sicherheit
 
-- Alle Daten liegen in `data/state.json` auf deinem Server (Dateirechte 600). API-Schlüssel, die du in der App einträgst, werden dort gespeichert und nie wieder an den Browser zurückgegeben.
+- Alle Daten liegen in `data/state.json` auf deinem Server (Dateirechte 600), eingeladene Konten in `data/users/<id>/state.json`. API-Schlüssel, die du in der App einträgst, werden dort gespeichert und nie wieder an den Browser zurückgegeben.
 - Chat-Inhalte gehen an den gewählten KI-Anbieter, Kalender- und Aufgabendaten an Google. Ortskoordinaten gehen an open-meteo.com (Wetter, Ortssuche) sowie – je nach Land – an api.brightsky.dev (DWD) oder api.weather.gov (NWS). Bei den übrigen Warndiensten, Nachrichten und Feiertagen werden nur allgemeine Listen abgerufen.
-- Zugang per Passwort, Sitzung 90 Tage, Login-Versuche begrenzt. Auf dem Sperrbildschirm steht nur ein neutraler Text.
+- Zugang per Passwort, Sitzung 90 Tage, Login-Versuche begrenzt. Weitere Konten nur über einmalige Einladungslinks. Auf dem Sperrbildschirm steht nur ein neutraler Text.
 - Die Datenschutzseite unter `/datenschutz` füllt sich aus `PRIVACY_OPERATOR`, `PRIVACY_CONTACT` und `PRIVACY_SERVER_LOCATION` in der `.env`.
 - Committe niemals deine `.env` oder den Ordner `data/` (beides steht in `.gitignore`).
 
@@ -121,8 +133,10 @@ Keine npm-Abhängigkeiten, nur Node.js-Bordmittel.
 
 | Datei | Aufgabe |
 |---|---|
-| `src/index.js` | Start, Migrationen |
-| `src/web.js` | HTTP-Server, Login, API, Datenschutzseite |
+| `src/index.js`, `src/app.js` | Start; setzt Besitzerin und eingeladene Konten zusammen |
+| `src/instance.js` | Ein Konto: Zustand, Kalender, Bot, Zeitplan, Migrationen |
+| `src/accounts.js`, `src/router.js` | Konten, Einladungen, Sitzungen; leitet Anfragen an das richtige Konto |
+| `src/web.js` | API eines Kontos, Datenschutzseite |
 | `src/bot.js`, `src/schedule.js` | Nachrichtenfluss, Zeitplan für Brief, Erinnerungen, Check-ins |
 | `src/chat.js`, `src/tools.js` | KI-Chat mit Werkzeugen zum Speichern |
 | `src/brief.js` | Morgenbrief |

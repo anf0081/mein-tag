@@ -60,6 +60,8 @@ h1, h2, h3, p { margin: 0; }
 .login-inner { width: 100%; max-width: 400px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; text-align: center; align-items: center; }
 .login-inner form { width: 100%; text-align: left; margin-top: 16px; }
 .login-icon { border-radius: 24px; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.invite-link { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break: break-all; user-select: all; }
 .only-dark, .dark .only-light { display: none; }
 .dark .only-dark { display: inline; }
 .view { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }

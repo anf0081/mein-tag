@@ -239,8 +239,10 @@ export function createTaskSync(ctx) {
     if (!isOn()) return;
     clearTimeout(timer); timer = setTimeout(sync, 3000);
   }
+  let syncTimer = null;
   function start(intervalMs = 5 * 60_000) {
-    sync(); setInterval(sync, intervalMs); // prüft bei jedem Lauf, ob Google verbunden ist
+    if (syncTimer) return;
+    sync(); syncTimer = setInterval(sync, intervalMs); // prüft bei jedem Lauf, ob Google verbunden ist
   }
-  return { get configured() { return isOn(); }, dedupe: () => dedupeTodos(ctx.state), sync, syncOnce, syncToday, scheduleSync, start, reset() { listId = null; todayListId = null; } };
+  return { get configured() { return isOn(); }, dedupe: () => dedupeTodos(ctx.state), sync, syncOnce, syncToday, scheduleSync, start, stop() { clearInterval(syncTimer); syncTimer = null; }, reset() { listId = null; todayListId = null; } };
 }

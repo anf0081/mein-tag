@@ -1,5 +1,6 @@
 import { chatTurn, addAssistantNote } from './chat.js';
-import { resolveModel, provider } from './claude.js';
+import { resolveModel, provider, apiKey } from './claude.js';
+import { L } from './i18n.js';
 import { buildOverview } from './overview.js';
 import { proactiveMessage } from './proactive.js';
 import { summarizeHistory } from './summary.js';
@@ -108,7 +109,9 @@ Schreib jetzt NUR:
     try { ({ text: reply, actions } = await chatTurn(ctx, prompt)); }
     catch (e) {
       console.error('Claude-Fehler:', e.message);
-      const hint = /401|x-api-key|authentication/i.test(e.message) ? `Der API-Schlüssel stimmt nicht (${provider(ctx.env) === 'deepseek' ? 'DEEPSEEK_API_KEY' : 'ANTHROPIC_API_KEY'} in .env prüfen).`
+      const noKey = !apiKey(ctx.env);
+      const hint = noKey ? L(ctx.state)('Mir fehlt noch ein API-Schlüssel. Trag ihn unter „Über dich → KI“ ein, dann kann es losgehen.')
+        : /401|x-api-key|authentication/i.test(e.message) ? `Der API-Schlüssel stimmt nicht. Prüf ihn unter „Über dich → KI“${ctx.accountId === 'owner' ? ` (oder ${provider(ctx.env) === 'deepseek' ? 'DEEPSEEK_API_KEY' : 'ANTHROPIC_API_KEY'} in der .env)` : ''}.`
         : /402|insufficient/i.test(e.message) ? 'Das Guthaben beim KI-Anbieter ist aufgebraucht.'
         : /credit|balance|billing/i.test(e.message) ? 'Das Guthaben in der Claude Console ist aufgebraucht.'
           : `Fehler: ${e.message}`;

@@ -127,9 +127,19 @@ export function widgetData(ctx) {
   return { date: d.date, count: items.length, items: items.slice(0, 10) };
 }
 
+/** Ein einzelnes Konto als eigenständiger Server (ohne Kontenverwaltung, Anmeldung mit APP_PASSWORD). */
 export function createWebServer({ ctx, bot, vapid, env = process.env }) {
+  const handle = createWebHandler({ ctx, bot, vapid, env });
+  return http.createServer((req, res) => handle(req, res));
+}
+
+/**
+ * Anfragen eines Kontos bearbeiten. auth (vom Konten-Router): { authed, account } – dann prüft der Router die Sitzung.
+ * oauth: gemeinsame Map für Google-Anmeldungen aller Konten (state → { exp, id }).
+ */
+export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = null }) {
   const { state } = ctx;
-  const dataDir = path.dirname(env.DATA_FILE || './data/state.json');
+  const dataDir = path.dirname(ctx.dataFile || env.DATA_FILE || './data/state.json');
   state.avatars ||= { user: null, assistant: null };
   const avatarFile = (who) => path.join(dataDir, `avatar-${who}`);
   const sniff = (b) => (b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg'
@@ -156,7 +166,7 @@ export function createWebServer({ ctx, bot, vapid, env = process.env }) {
   };
   const cookies = (req) => Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).filter((x) => x[0]).map(([k, ...v]) => [k, v.join('=')]));
   const isHttps = (req) => env.COOKIE_SECURE === '1' || req.headers['x-forwarded-proto'] === 'https';
-  const pendingOAuth = new Map();
+  const pendingOAuth = oauth || new Map();
   const publicOrigin = (req) => (env.PUBLIC_URL ? env.PUBLIC_URL.replace(/\/$/, '') : `${isHttps(req) ? 'https' : 'http'}://${req.headers.host}`);
   const redirectUri = (req) => `${publicOrigin(req)}/api/google/callback`;
   const redirect = (res, loc) => { res.writeHead(302, { Location: loc, 'Cache-Control': 'no-store' }); res.end(); };
@@ -169,7 +179,7 @@ export function createWebServer({ ctx, bot, vapid, env = process.env }) {
     try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw Object.assign(new Error('ungültiges JSON'), { status: 400 }); }
   }
 
-  async function api(req, res, url) {
+  async function api(req, res, url, auth) {
     const route = `${req.method} ${url.pathname}`;
 
     if (route === 'GET /api/widget') {
@@ -191,7 +201,8 @@ export function createWebServer({ ctx, bot, vapid, env = process.env }) {
     if (route === 'GET /api/google/callback') {
       // Kommt von Google zurück (anderer Ursprung, daher ohne Sitzungs-Cookie): über den einmaligen state-Wert abgesichert
       const st = url.searchParams.get('state') || '';
-      const exp = pendingOAuth.get(st); pendingOAuth.delete(st);
+      const ent = pendingOAuth.get(st); pendingOAuth.delete(st);
+      const exp = typeof ent === 'object' ? (ent?.id && ent.id !== (ctx.accountId || 'owner') ? 0 : ent?.exp) : ent; // nie in ein fremdes Konto speichern
       if (!exp || exp < Date.now()) return redirect(res, '/?google=abgelaufen#profile');
       if (url.searchParams.get('error')) return redirect(res, '/?google=abgebrochen#profile');
       const c = ctx.calendar.creds();
@@ -208,7 +219,7 @@ export function createWebServer({ ctx, bot, vapid, env = process.env }) {
       console.log(`Google verbunden${state.google.email ? ` (${state.google.email})` : ''}`);
       return redirect(res, '/?google=ok#profile');
     }
-    const authed = validToken(cookies(req).sid);
+    const authed = auth ? !!auth.authed : validToken(cookies(req).sid);
     if (route === 'GET /api/session') return json(res, 200, { authed });
     if (!authed) return json(res, 401, { error: 'unauthorized' });
     if (req.method === 'POST' && !(req.headers['content-type'] || '').includes('application/json')) return json(res, 415, { error: 'JSON erwartet' });
@@ -300,7 +311,7 @@ export function createWebServer({ ctx, bot, vapid, env = process.env }) {
         const goals = state.entities.filter((e) => ['ziel', 'routine', 'hobby'].includes(e.kind)).map((e) => ({ id: e.id, name: e.name, kind: e.kind, details: e.details || '', last_done: e.last_done || null }));
         return json(res, 200, {
           name: state.profile.name, assistant_name: state.profile.assistant_name, persona: personaOf(state.profile).label, persona_short: 'Warm, mit Humor und achtsam, dabei sachlich und auf Augenhöhe.', assistant_gender: state.profile.assistant_gender || 'f', user_gender: state.profile.user_gender || null,
-          avatars: avatarInfo(), brief_time: state.profile.brief_time,
+          avatars: avatarInfo(), brief_time: state.profile.brief_time, account: auth?.account || { id: 'owner', is_owner: true },
           language: state.profile.language || 'de', chat_retention_days: state.profile.chat_retention_days ?? 30, chat_messages: state.chat_log.length, news_feeds: enabledFeeds(state.profile).map((f) => ({ id: f.id, name: f.name, label: f.label, custom: !!f.custom, url: f.custom ? f.url : undefined })), news_catalog: FEEDS.map(({ id, name, label, lang, country }) => ({ id, name, label, lang, country })), news_status: state.news_status || null,
           companion: { due_notify_enabled: state.profile.due_notify_enabled !== false, due_notify_time: state.profile.due_notify_time || '09:00', checkin_enabled: state.profile.checkin_enabled !== false, checkin_time: state.profile.checkin_time || '20:30', weekly_enabled: state.profile.weekly_enabled !== false, weekly_day: state.profile.weekly_day ?? 0, weekly_time: state.profile.weekly_time || '18:00' },
           safety: { warnings_enabled: state.profile.warnings_enabled !== false, warning_areas: warningRegions(state.profile), holidays_auto: state.profile.holidays_auto !== false, holiday_label: holidayLabel(holidayPlace(state.profile, state.holiday_cache)), holiday_cc: holidayPlace(state.profile, state.holiday_cache).generic ? holidayPlace(state.profile, state.holiday_cache).country : null },
@@ -491,7 +502,7 @@ export function createWebServer({ ctx, bot, vapid, env = process.env }) {
       case 'POST /api/reset': {
         const { confirm } = await readJson(req);
         if (confirm !== 'LÖSCHEN') return json(res, 400, { error: 'Bestätigung fehlt' });
-        try { (await import('./backup.js')).dailyBackup(env.DATA_FILE || './data/state.json', ctx.today(), 14, '-vor-loeschen'); } catch (e) { console.error('Backup vor Löschen:', e.message); }
+        try { (await import('./backup.js')).dailyBackup(ctx.dataFile || env.DATA_FILE || './data/state.json', ctx.today(), 14, '-vor-loeschen'); } catch (e) { console.error('Backup vor Löschen:', e.message); }
         for (const who of ['user', 'assistant']) { try { fs.unlinkSync(avatarFile(who)); } catch { /* egal */ } }
         const keep = { push_subs: state.push_subs, widget_token: state.widget_token, google: state.google, ai: state.ai, gtoday: state.gtoday, gtask_tombstones: state.gtask_tombstones };
         for (const k of Object.keys(state)) delete state[k];
@@ -513,8 +524,8 @@ export function createWebServer({ ctx, bot, vapid, env = process.env }) {
         const c = ctx.calendar.creds();
         if (!c.id || !c.secret) return redirect(res, '/?google=fehlt#profile');
         const nonce = crypto.randomBytes(16).toString('hex');
-        pendingOAuth.set(nonce, Date.now() + 10 * 60_000);
-        for (const [k, v] of pendingOAuth) if (v < Date.now()) pendingOAuth.delete(k);
+        pendingOAuth.set(nonce, { exp: Date.now() + 10 * 60_000, id: ctx.accountId || 'owner' });
+        for (const [k, v] of pendingOAuth) if ((v?.exp ?? v) < Date.now()) pendingOAuth.delete(k);
         return redirect(res, 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
           client_id: c.id, redirect_uri: redirectUri(req), response_type: 'code', scope: GOOGLE_SCOPES,
           access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', state: nonce,
@@ -586,15 +597,14 @@ export function createWebServer({ ctx, bot, vapid, env = process.env }) {
     fs.createReadStream(file).pipe(res);
   }
 
-  return http.createServer(async (req, res) => {
-    const url = new URL(req.url, 'http://x');
+  return async function handle(req, res, url = new URL(req.url, 'http://x'), auth = null) {
     try {
-      if (url.pathname.startsWith('/api/')) await api(req, res, url);
+      if (url.pathname.startsWith('/api/')) await api(req, res, url, auth);
       else if (req.method === 'GET') serveStatic(req, res, url);
       else res.writeHead(405).end();
     } catch (e) {
       console.error('Web-Fehler:', e.message);
       if (!res.headersSent) json(res, e.status || (/nicht gefunden|muss|fehlt|Nicht gefunden/i.test(e.message) ? 400 : 500), { error: e.status || /nicht gefunden|muss|fehlt/i.test(e.message) ? e.message : 'Serverfehler' });
     }
-  });
+  };
 }

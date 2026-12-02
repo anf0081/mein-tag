@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#FBF9F4">
-  <script src="/theme.js?v=39"></script>
+  <script src="/theme.js?v=43"></script>
   <title>Mein Tag</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/logo.svg" type="image/svg+xml">
-  <link rel="icon" href="/icon-192.png" sizes="192x192">
-  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="icon" href="/icon-192.png?v=2" sizes="192x192">
+  <link rel="apple-touch-icon" href="/icon-192.png?v=2">
   <link rel="preload" href="/fonts/roboto-latin.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=39">
+  <link rel="stylesheet" href="/style.css?v=43">
 </head>
 <body>
   <!-- Anmeldung -->
@@ -19,15 +19,44 @@
     <div class="login-inner">
       <img src="/logo.svg" alt="" class="login-icon only-light" width="88" height="88"><img src="/logo-dark.svg" alt="" class="login-icon only-dark" width="88" height="88">
       <h1 class="display">Mein Tag</h1>
-      <p class="body-l muted">Schön, dass du da bist. Einmal das Passwort, dann bleibst du angemeldet.</p>
+      <p class="body-l muted" id="login-intro">Schön, dass du da bist. Einmal anmelden, dann bleibst du angemeldet.</p>
       <form id="login-form" class="stack">
+        <div class="field">
+          <label for="username">Benutzername</label>
+          <input id="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+          <p class="support">Dein Benutzername. Noch keinen? Dann leer lassen.</p>
+        </div>
         <div class="field">
           <label for="password">Passwort</label>
           <input id="password" type="password" autocomplete="current-password" required>
-          <p class="support">Steht in deiner .env-Datei auf dem Server.</p>
         </div>
         <button type="submit" class="btn filled">Los geht's</button>
         <p id="login-error" class="error" role="alert"></p>
+      </form>
+      <form id="signup-form" class="stack" hidden>
+        <p class="body-l" id="su-intro">Du wurdest eingeladen. Leg dir hier dein eigenes Konto an.</p>
+        <p class="body-l" id="su-reset-intro" hidden>Leg ein neues Passwort fest für <strong id="su-reset-user" data-no-i18n></strong>.</p>
+        <div class="field" id="su-name-f">
+          <label for="su-name">Wie soll ich dich nennen?</label>
+          <input id="su-name" type="text" autocomplete="given-name" maxlength="40">
+        </div>
+        <div class="field" id="su-user-f">
+          <label for="su-user">Benutzername</label>
+          <input id="su-user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,31}">
+          <p class="support">3–32 Zeichen: Buchstaben, Zahlen, Punkt, Bindestrich</p>
+        </div>
+        <div class="field">
+          <label for="su-pass">Passwort</label>
+          <input id="su-pass" type="password" autocomplete="new-password" required minlength="10">
+          <p class="support">Mindestens 10 Zeichen</p>
+        </div>
+        <div class="field">
+          <label for="su-pass2">Passwort wiederholen</label>
+          <input id="su-pass2" type="password" autocomplete="new-password" required minlength="10">
+        </div>
+        <div class="hp" aria-hidden="true"><label for="su-website">Website</label><input id="su-website" type="text" tabindex="-1" autocomplete="off"></div>
+        <button type="submit" class="btn filled" id="su-submit">Konto erstellen</button>
+        <p id="signup-error" class="error" role="alert"></p>
       </form>
     </div>
   </section>
@@ -219,6 +248,6 @@
   </dialog>
   <input type="file" id="file-input" accept="image/*" hidden>
   <div id="toast" class="toast" role="status" hidden></div>
-  <script src="/app.js?v=39" type="module"></script>
+  <script src="/app.js?v=43" type="module"></script>
 </body>
 </html>

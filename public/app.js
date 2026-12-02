@@ -152,11 +152,37 @@ async function api(path, body) {
 }
 
 // ---------- Anmeldung ----------
-function showLogin() { $('#app').hidden = true; $('#login').hidden = false; $('#password').focus(); }
+function showLogin() { $('#app').hidden = true; $('#login').hidden = false; $('#signup-form').hidden = true; $('#login-form').hidden = false; $('#login-intro').hidden = false; ($('#username').value ? $('#password') : $('#username')).focus(); }
+// Einladungslink: /?invite=… → Konto anlegen
+let inviteToken = null;
+async function showSignup(token) {
+  $('#app').hidden = true; $('#login').hidden = false;
+  const j = await fetch(`/api/invite?token=${encodeURIComponent(token)}`).then((r) => r.json()).catch(() => ({}));
+  if (!j.valid) { showLogin(); $('#login-error').textContent = tr(j.error || 'Dieser Einladungslink ist ungültig, abgelaufen oder wurde schon benutzt.'); return; }
+  inviteToken = token;
+  const reset = j.kind === 'reset';
+  $('#su-intro').hidden = reset; $('#su-reset-intro').hidden = !reset; $('#su-reset-user').textContent = reset ? `@${j.username}` : '';
+  $('#su-name-f').hidden = reset; $('#su-user-f').hidden = reset; $('#su-user').required = !reset;
+  $('#su-submit').textContent = tr(reset ? 'Passwort speichern' : 'Konto erstellen');
+  $('#login-form').hidden = true; $('#login-intro').hidden = true; $('#signup-form').hidden = false; (reset ? $('#su-pass') : $('#su-name')).focus();
+}
+$('#signup-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = $('#signup-error'); err.textContent = '';
+  if ($('#su-pass').value !== $('#su-pass2').value) { err.textContent = tr('Die Passwörter sind nicht gleich.'); return; }
+  const lang = (navigator.language || 'de').slice(0, 2);
+  const r = await fetch('/api/invite/accept', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: inviteToken, name: $('#su-name').value, username: $('#su-user').value, password: $('#su-pass').value, website: $('#su-website').value, language: ['de', 'en', 'pt'].includes(lang) ? lang : 'de' }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { err.textContent = tr(j.error || 'Das hat nicht geklappt'); return; }
+  history.replaceState(null, '', '/');
+  for (const id of ['#su-pass', '#su-pass2']) $(id).value = '';
+  startApp();
+});
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('#login-error').textContent = '';
-  const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#password').value }) });
+  const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: $('#username').value.trim(), password: $('#password').value }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { $('#login-error').textContent = j.error || 'Anmeldung fehlgeschlagen'; return; }
   $('#password').value = '';
@@ -181,11 +207,17 @@ $$('.nav-item').forEach((b) => b.addEventListener('click', () => setTab(b.datase
 // ---------- Chat ----------
 function scrollDown() { const sc = $('#chat-scroll'); requestAnimationFrame(() => { sc.scrollTop = sc.scrollHeight; }); }
 
+function emptyHello() {
+  const n = S.botName ? esc(S.botName) : null;
+  if (getLang() === 'en') return `Hi! I'm ${n ? `${n}, ` : ''}your assistant. Let's get to know each other, then from tomorrow I'll plan your day with you.`;
+  if (getLang() === 'pt') return `Olá! Sou ${n ? `a ${n}, ` : ''}a tua assistente. Vamos conhecer-nos, e a partir de amanhã planeio o teu dia contigo.`;
+  return `Hallo! Ich bin ${n ? `${n}, ` : ''}${bot().die}. Lass uns kurz kennenlernen, dann plane ich ab morgen deinen Tag mit dir.`;
+}
 function renderMessages() {
   const box = $('#messages');
   if (!S.messages.length) {
     box.innerHTML = `<div class="empty-state">${avatarHtml('assistant', 72)}
-      <p class="body-l">Hallo! Ich bin ${S.botName ? esc(S.botName) + ', ' : ''}${bot().die}. Lass uns kurz kennenlernen, dann plane ich ab morgen deinen Tag mit dir.</p>
+      <p class="body-l" data-no-i18n>${emptyHello()}</p>
       <button class="btn filled" data-send="Hallo!">Los geht's</button></div>`;
     return;
   }
@@ -649,9 +681,106 @@ function renderProfile() {
     <div class="item"><span class="grow s">Alles zurücksetzen und neu anfangen. Kalender und Aufgaben bei Google bleiben erhalten.</span>
       <button class="btn outlined small" data-action="reset">Alles löschen</button></div>
   </section>
+  ${accountSection(p.account)}
   <button class="btn text" data-action="logout">Abmelden</button>`;
   $('#profile').innerHTML = html;
+  if (p.account?.is_owner) loadAccounts();
 }
+
+// ---------- Konten (eingeladene Personen) ----------
+const fmtDay = (ms) => (ms ? new Date(ms).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '–');
+function accountSection(acc) {
+  if (!acc) return '';
+  if (!acc.is_owner) return `<section class="section" aria-label="Konto"><h2>Konto</h2>
+    <div class="item"><span class="grow t">Benutzername</span><span class="value" data-no-i18n>${esc(acc.username || '')}</span></div>
+    <form id="pw-form" autocomplete="on">
+      <input type="text" autocomplete="username" value="${esc(acc.username || '')}" hidden>
+      <div class="item add-place"><label for="pw-old" class="sr">Bisheriges Passwort</label><input id="pw-old" type="password" autocomplete="current-password" placeholder="Bisheriges Passwort" required></div>
+      <div class="item add-place"><label for="pw-new" class="sr">Neues Passwort</label><input id="pw-new" type="password" autocomplete="new-password" placeholder="Neues Passwort (mind. 10 Zeichen)" minlength="10" required>
+      <button class="btn tonal small" type="submit">Ändern</button></div>
+    </form>
+    <div class="item"><span class="grow s">Dieses Konto läuft auf dem Server einer anderen Person. Deinen API-Schlüssel und dein Google-Konto verwaltest du selbst unter „KI“ und „Verbunden“.</span></div>
+  </section>`;
+  return `<section class="section" aria-label="Konten"><h2>Konten</h2>
+    <form class="item add-place" id="owner-user-form">
+      <label for="owner-user" class="grow t">Dein Benutzername</label>
+      <input id="owner-user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" value="${esc(acc.username || '')}" placeholder="z. B. annika" style="max-width:9em">
+      <button class="btn tonal small" type="submit">Speichern</button>
+    </form>
+    <div id="accounts-box"><div class="item"><span class="grow s">Lädt …</span></div></div>
+    <form class="item add-place" id="invite-form">
+      <label for="invite-note" class="sr">Für wen ist die Einladung?</label>
+      <input id="invite-note" type="text" maxlength="60" placeholder="Für wen? (z. B. Lisa)">
+      <button class="btn tonal small" type="submit">Einladen</button>
+    </form>
+    <div id="invite-result"></div>
+    <div class="item"><span class="grow s">Nur wer einen Einladungslink hat, kann ein Konto anlegen. Jeder Link gilt einmal und 7 Tage. Jedes Konto braucht einen eigenen API-Schlüssel und hat getrennte Daten.</span></div>
+  </section>`;
+}
+function renderAccounts(d) {
+  const box = $('#accounts-box'); if (!box) return;
+  const accs = d.accounts.map((a) => `<div class="item"><span class="grow"><span class="t" style="display:block" data-no-i18n>${esc(a.name || a.username)} <span class="muted">@${esc(a.username)}</span></span>
+      <span class="s">${a.disabled ? tr('Deaktiviert') : `${tr('Zuletzt angemeldet')}: ${fmtDay(a.last_login)}`}</span></span>
+      <button class="btn text small" data-acc-disable="${a.id}" data-disabled="${a.disabled ? '0' : '1'}">${a.disabled ? 'Aktivieren' : 'Deaktivieren'}</button>
+      <button class="btn text small" data-acc-reset="${a.id}">Passwort-Link</button>
+      <button class="btn text small danger-text" data-acc-delete="${a.id}" data-acc-name="${esc(a.username)}">Löschen</button></div>`).join('');
+  const invs = d.invites.map((i) => `<div class="item"><span class="grow"><span class="t" style="display:block">${i.kind === 'reset' ? `${tr('Passwort-Link')} · <span data-no-i18n>@${esc(i.username || '')}</span>` : `${tr('Einladung')}${i.note ? ` · <span data-no-i18n>${esc(i.note)}</span>` : ''}`}</span><span class="s">${tr('Gültig bis')} ${fmtDay(i.expires)}</span></span>
+      <button class="btn text small" data-inv-delete="${i.id}">Zurückziehen</button></div>`).join('');
+  box.innerHTML = accs + invs || '<div class="item"><span class="grow s">Noch keine weiteren Konten.</span></div>';
+}
+async function loadAccounts() { try { renderAccounts(await api('/api/accounts')); } catch (e) { toast(e.message); } }
+$('#profile').addEventListener('submit', async (e) => {
+  if (e.target.id === 'invite-form') {
+    e.preventDefault();
+    try {
+      const j = await api('/api/accounts/invite', { note: $('#invite-note').value.trim() });
+      $('#invite-note').value = '';
+      renderAccounts({ accounts: (await api('/api/accounts')).accounts, invites: j.invites });
+      $('#invite-result').innerHTML = `<div class="item"><span class="grow"><span class="s" style="display:block">${tr('Schick diesen Link an die Person (gilt einmal, 7 Tage):')}</span><span class="invite-link" data-no-i18n>${esc(j.link)}</span></span>
+        <button class="btn tonal small" data-copy-link="${esc(j.link)}">${navigator.share ? 'Teilen' : 'Kopieren'}</button></div>`;
+    } catch (err) { toast(err.message); }
+  }
+  if (e.target.id === 'owner-user-form') {
+    e.preventDefault();
+    try { const j = await api('/api/accounts/owner-username', { username: $('#owner-user').value }); $('#owner-user').value = j.owner_username || ''; toast(j.owner_username ? `${tr('Benutzername gespeichert')}: ${j.owner_username}` : tr('Benutzername entfernt')); }
+    catch (err) { toast(err.message); }
+  }
+  if (e.target.id === 'pw-form') {
+    e.preventDefault();
+    try { await api('/api/account/password', { old: $('#pw-old').value, new: $('#pw-new').value }); e.target.reset(); toast('Passwort geändert'); }
+    catch (err) { toast(err.message); }
+  }
+});
+$('#profile').addEventListener('click', async (e) => {
+  const cp = e.target.closest('[data-copy-link]');
+  if (cp) {
+    const link = cp.dataset.copyLink;
+    if (navigator.share) { navigator.share({ title: 'Mein Tag', text: tr('Deine Einladung zu Mein Tag'), url: link }).catch(() => {}); return; }
+    navigator.clipboard?.writeText(link).then(() => toast('Link kopiert'), () => toast('Bitte von Hand kopieren'));
+    return;
+  }
+  const rs = e.target.closest('[data-acc-reset]');
+  if (rs) {
+    try {
+      const j = await api('/api/accounts/reset', { id: rs.dataset.accReset });
+      renderAccounts({ accounts: (await api('/api/accounts')).accounts, invites: j.invites });
+      $('#invite-result').innerHTML = `<div class="item"><span class="grow"><span class="s" style="display:block">${tr('Mit diesem Link legt die Person ein neues Passwort fest (gilt einmal, 48 Stunden):')}</span><span class="invite-link" data-no-i18n>${esc(j.link)}</span></span>
+        <button class="btn tonal small" data-copy-link="${esc(j.link)}">${navigator.share ? 'Teilen' : 'Kopieren'}</button></div>`;
+      $('#invite-result').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } catch (err) { toast(err.message); }
+    return;
+  }
+  const dis = e.target.closest('[data-acc-disable]');
+  if (dis) { try { renderAccounts({ ...(await api('/api/accounts/disable', { id: dis.dataset.accDisable, disabled: dis.dataset.disabled === '1' })), invites: (await api('/api/accounts')).invites }); } catch (err) { toast(err.message); } return; }
+  const del = e.target.closest('[data-acc-delete]');
+  if (del) {
+    if (!confirm(`${tr('Konto und alle Daten von')} @${del.dataset.accName} ${tr('endgültig löschen?')}`)) return;
+    try { await api('/api/accounts/delete', { id: del.dataset.accDelete }); loadAccounts(); toast('Konto gelöscht'); } catch (err) { toast(err.message); }
+    return;
+  }
+  const inv = e.target.closest('[data-inv-delete]');
+  if (inv) { try { const j = await api('/api/accounts/invite/delete', { id: inv.dataset.invDelete }); renderAccounts({ accounts: (await api('/api/accounts')).accounts, invites: j.invites }); $('#invite-result').innerHTML = ''; } catch (err) { toast(err.message); } }
+});
 
 async function loadProfile() {
   try { S.profile = await api('/api/profile'); await checkPush(); renderProfile(); } catch (e) { toast(e.message); }
@@ -946,5 +1075,8 @@ async function startApp() {
 
 startI18n();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-fetch('/api/session', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => (j.authed ? startApp() : showLogin())).catch(() => showLogin());
+const inviteParam = new URLSearchParams(location.search).get('invite');
+fetch('/api/session', { credentials: 'same-origin' }).then((r) => r.json())
+  .then((j) => (inviteParam && !j.authed ? showSignup(inviteParam) : j.authed ? (inviteParam && history.replaceState(null, '', '/'), startApp()) : showLogin()))
+  .catch(() => showLogin());
 

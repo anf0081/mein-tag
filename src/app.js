@@ -1,0 +1,45 @@
+// Server mit Besitzerin + eingeladenen Konten zusammensetzen (von index.js und den Tests benutzt).
+import path from 'node:path';
+import fs from 'node:fs';
+import { loadVapid } from './push.js';
+import { setAiSettings } from './claude.js';
+import { createInstance, guestEnv } from './instance.js';
+import { createAccounts, createSessions } from './accounts.js';
+import { createRouter } from './router.js';
+
+export function createApp(env, { start = true } = {}) {
+  const dataFile = env.DATA_FILE || './data/state.json';
+  const dataDir = path.dirname(dataFile);
+  const vapid = loadVapid(path.join(dataDir, 'vapid.json'));
+  const oauth = new Map(); // laufende Google-Anmeldungen aller Konten
+  const owner = createInstance({ env, dataFile, vapid, id: 'owner', oauth });
+  setAiSettings(() => owner.state.ai); // Standard für Aufrufe ohne eigenes env
+
+  // Eingeladene Konten: eigener Ordner data/users/<id>/, eigener Schlüssel, eigenes Google-Konto
+  const accounts = createAccounts(dataDir, { maxAccounts: Number(env.MAX_ACCOUNTS || 10) });
+  const sessions = createSessions({ secret: accounts.secret, ownerPassword: env.APP_PASSWORD, accounts });
+  const instances = new Map();
+  const gEnv = guestEnv(env);
+  function startGuest(id, init = null) {
+    if (instances.has(id)) return instances.get(id);
+    const acc = accounts.get(id); if (!acc || acc.disabled) return null;
+    const file = path.join(accounts.dataDirFor(id), 'state.json');
+    const fresh = !fs.existsSync(file);
+    const inst = createInstance({ env: gEnv, dataFile: file, vapid, id, oauth });
+    if (fresh) {
+      if (init?.name) inst.state.profile.name = init.name;
+      if (['de', 'en', 'pt'].includes(init?.language)) inst.state.profile.language = init.language;
+      inst.state.profile.tz = owner.state.profile.tz || env.TZ || 'Europe/Berlin';
+      inst.ctx.save();
+    }
+    instances.set(id, inst);
+    if (start) inst.start();
+    return inst;
+  }
+  function stopGuest(id) { const i = instances.get(id); if (i) { i.stop(); instances.delete(id); } }
+  for (const a of accounts.list()) if (!a.disabled) startGuest(a.id);
+  if (start) owner.start();
+
+  const server = createRouter({ env, owner, accounts, sessions, instances, startGuest, stopGuest, oauth });
+  return { server, owner, accounts, sessions, instances, oauth, stopAll() { owner.stop(); for (const id of [...instances.keys()]) stopGuest(id); } };
+}

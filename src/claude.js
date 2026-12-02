@@ -3,8 +3,9 @@ export const CHAT_MODEL_DEFAULT = 'claude-sonnet-5-5';
 export const BRIEF_MODEL_DEFAULT = 'claude-sonnet-5-5';
 // Einstellungen aus der App (Über dich → KI); haben Vorrang vor der .env
 let getAi = () => ({});
+// Mehrere Konten auf einem Server: Jede Instanz bringt ihre Einstellungen über env.__ai mit (sonst gilt der globale Getter).
 export const setAiSettings = (fn) => { getAi = fn; };
-const ai = () => getAi() || {};
+const ai = (env) => (typeof env?.__ai === 'function' ? env.__ai() : getAi()) || {};
 
 export const PROVIDERS = { anthropic: 'Claude', deepseek: 'DeepSeek' };
 export const MODEL_OPTIONS = {
@@ -13,11 +14,11 @@ export const MODEL_OPTIONS = {
 };
 export const ROLES = [['chat', 'Chat'], ['onboarding', 'Onboarding & Überblick'], ['brief', 'Morgenbrief'], ['proactive', 'Check-in, Woche, Fokus'], ['summary', 'Verlauf zusammenfassen']];
 
-export const provider = (env) => ((ai().provider || env.AI_PROVIDER || 'anthropic').toLowerCase() === 'deepseek' ? 'deepseek' : 'anthropic');
+export const provider = (env) => ((ai(env).provider || env.AI_PROVIDER || 'anthropic').toLowerCase() === 'deepseek' ? 'deepseek' : 'anthropic');
 
 /** Welches Modell für welche Aufgabe: chat | onboarding | brief | proactive | summary */
 export function resolveModel(env, role = 'chat', p = provider(env)) {
-  const chosen = ai().models?.[p]?.[role];
+  const chosen = ai(env).models?.[p]?.[role];
   if (chosen && MODEL_OPTIONS[p].some(([id]) => id === chosen)) return chosen;
   if (p === 'deepseek') {
     const chat = env.DEEPSEEK_MODEL || 'deepseek-flash';
@@ -31,7 +32,7 @@ export function resolveModel(env, role = 'chat', p = provider(env)) {
 }
 
 export function apiKey(env, p = provider(env)) {
-  return p === 'deepseek' ? (env.DEEPSEEK_API_KEY || ai().keys?.deepseek) : (env.ANTHROPIC_API_KEY || ai().keys?.anthropic);
+  return p === 'deepseek' ? (env.DEEPSEEK_API_KEY || ai(env).keys?.deepseek) : (env.ANTHROPIC_API_KEY || ai(env).keys?.anthropic);
 }
 const endpoint = (env) => (provider(env) === 'deepseek' ? 'https://api.deepseek.com/anthropic/v1/messages' : 'https://api.anthropic.com/v1/messages');
 let usageHook = null;
@@ -46,7 +47,7 @@ export async function callClaude(env, { system, messages, tools, maxTokens = 204
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`${provider(env) === 'deepseek' ? 'DeepSeek' : 'Claude'} API ${r.status}: ${j.error?.message || 'Fehler'}`);
-  try { usageHook?.(provider(env) === 'deepseek' ? useModel : (j.model || useModel), j.usage); } catch { /* egal */ }
+  try { (typeof env?.__usage === 'function' ? env.__usage : usageHook)?.(provider(env) === 'deepseek' ? useModel : (j.model || useModel), j.usage); } catch { /* egal */ }
   return j;
 }
 
