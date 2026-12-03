@@ -94,6 +94,24 @@ Die Warnung „Google hat diese App nicht überprüft“ ist bei einer eigenen A
 
 Für das Homescreen-Widget nimmst du das **Google-Aufgaben-Widget** und wählst die Liste „Heute“.
 
+## Kalender: Google, iCloud und .ics
+
+Unter **Über dich → Verbunden** lassen sich mehrere Kalender gleichzeitig nutzen:
+
+- **Google Kalender & Aufgaben** (siehe oben)
+- **Apple-Kalender (iCloud)** oder ein anderer **CalDAV**-Server (Nextcloud, Fastmail, mailbox.org …): Benutzername und ein app-spezifisches Passwort (bei Apple unter account.apple.com → Anmeldung und Sicherheit). Lesen und Schreiben, Serientermine werden aufgelöst; Serien selbst ändert die App nicht.
+- **Kalender-Abos (.ics / webcal)**, z. B. Schulferien – nur lesen.
+
+Wohin neue Termine kommen, stellst du unter „Neue Termine in“ ein.
+
+## Support-Formular
+
+`/support` (auf Deutsch auch `/hilfe`) ist ein öffentliches Kontaktformular mit Spam-Schutz (Honeypot, Mindest-Ausfüllzeit, Limit pro IP). Anfragen landen in `data/support/` und – wenn `SMTP_*` in der `.env` gesetzt ist – per Mail bei dir (`SUPPORT_EMAIL`). In der App führt **Über dich → Hilfe & Support** dorthin.
+
+## Öffentliche Seiten
+
+`/about` (Englisch) und `/ueber` (Deutsch) sind die Startseite für Besucher und für die Google-Prüfung, dazu `/privacy`, `/datenschutz` und `/terms`.
+
 ## Weitere Konten (Einladungen)
 
 Du kannst Freundinnen und Freunden ein eigenes Konto auf deinem Server geben, ohne dass sie selbst etwas installieren müssen.
@@ -141,7 +159,9 @@ Keine npm-Abhängigkeiten, nur Node.js-Bordmittel.
 | `src/chat.js`, `src/tools.js` | KI-Chat mit Werkzeugen zum Speichern |
 | `src/brief.js` | Morgenbrief |
 | `src/claude.js` | KI-Anbieter (Claude, DeepSeek) |
-| `src/tasks.js`, `src/calendar.js` | Google Aufgaben und Kalender |
+| `src/tasks.js` | Google Aufgaben |
+| `src/calendar.js`, `src/caldav.js`, `src/ical.js` | Kalender: Google, iCloud/CalDAV, .ics-Abos |
+| `src/support.js`, `src/mail.js` | Support-Formular und Mailversand (SMTP) |
 | `src/push.js` | Web Push (VAPID, RFC 8291) |
 | `src/weather.js`, `src/news.js`, `src/warnings.js`, `src/holidays.js` | Wetter, Nachrichten, Unwetterwarnungen (DWD, IPMA), Feiertage |
 | `public/i18n.js`, `public/i18n-dict.js`, `src/i18n.js` | Übersetzung der Oberfläche und der Benachrichtigungen |

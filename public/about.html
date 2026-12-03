@@ -3,36 +3,106 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mein Tag – a calm personal day planner</title>
-  <meta name="description" content="Mein Tag is a self-hosted personal assistant that plans your day with you, using your Google Calendar and Google Tasks.">
+  <title>Mein Tag – a calm day planner for ADHD brains and multitaskers</title>
+  <meta name="description" content="Mein Tag is a calm personal assistant for people with ADHD and everyone who juggles too much. Tell it what is on your mind, and every morning it hands you a day you can actually finish.">
+  <link rel="alternate" hreflang="de" href="/ueber">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/logo.svg" type="image/svg+xml">
-  <link rel="preload" href="/fonts/roboto-latin.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/public.css?v=1">
+  <link rel="preload" href="/fonts/dmsans-latin.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/public.css?v=4">
 </head>
 <body>
 <main>
-  <a class="brand" href="/about"><img class="light" src="/logo.svg" alt="" width="48" height="48"><img class="dark" src="/logo-dark.svg" alt="" width="48" height="48"><span>Mein Tag</span></a>
-  <h1>A calm personal assistant that plans your day with you.</h1>
-
-  <h2>Purpose</h2>
-  <p><strong>Mein Tag helps people plan their day.</strong> It is a text-based productivity assistant: it keeps your tasks, routines and appointments in one place and turns them into a realistic plan for today. It does not create, edit or analyse images.</p>
-  <p>Mein Tag (German for “my day”) is a personal day-planning app. You chat with it like with a good friend. It keeps track of your to-dos, routines, birthdays and goals, and every morning it sends you a short brief: a realistic plan for today, the weather, and suggestions for what to move to another day.</p>
-  <p>This instance is run privately by {{OPERATOR}} for personal use and for a few invited people. There is no public sign-up. Mein Tag is open source: <a href="https://github.com/anf0081/mein-tag" rel="noopener">github.com/anf0081/mein-tag</a>.</p>
-
-  <div class="cta">
-    <a class="btn filled" href="/">Sign in</a>
-    <a class="btn outlined" href="/privacy">Privacy Policy</a>
-    <a class="btn outlined" href="/terms">Terms of Use</a>
+  <div class="top">
+    <a class="brand" href="/about"><img class="light" src="/logo.svg" alt="" width="48" height="48"><img class="dark" src="/logo-dark.svg" alt="" width="48" height="48"><span>Mein Tag</span></a>
+    <nav class="lang" aria-label="Language"><a href="/about" aria-current="page">English</a> · <a href="/ueber" hreflang="de">Deutsch</a></nav>
   </div>
 
-  <h2>What it does</h2>
-  <div class="grid">
-    <div class="card"><strong>Morning brief</strong><p>A short plan for the day with your appointments, the right number of tasks and the weather.</p></div>
-    <div class="card"><strong>Chat</strong><p>Tell it what’s on your mind; it saves tasks, routines and reminders for you.</p></div>
-    <div class="card"><strong>Overview</strong><p>Today, the coming days and everything without a date, in one place.</p></div>
-    <div class="card"><strong>Reminders</strong><p>Push notifications for due tasks, birthdays and official weather warnings.</p></div>
+  <section class="hero">
+    <h1>Your head is full. Your day doesn’t have to be.</h1>
+    <p class="lead">Mein Tag is a calm personal assistant for people with ADHD and everyone who juggles too much. Tell it whatever is on your mind. Every morning it hands you a plan for a day you can actually finish.</p>
+    <div class="cta">
+      <a class="btn filled" href="/support?topic=invite&amp;lang=en">Ask for an invite</a>
+      <a class="btn outlined" href="https://github.com/anf0081/mein-tag" rel="noopener">Host it yourself</a>
+      <a class="text-link" href="/">Sign in</a>
+    </div>
+
+    <div class="stage" role="img" aria-label="Scattered thoughts like taxes, cat food and a birthday turn into a short, calm plan for today.">
+      <div class="mess" aria-hidden="true">
+        <span class="chip" style="--x:2%;--y:4%;--r:-6deg;--tx:30px;--ty:40px">taxes by January!!</span>
+        <span class="chip" style="--x:46%;--y:12%;--r:5deg;--tx:-20px;--ty:30px;--d:.05s">call mum back??</span>
+        <span class="chip" style="--x:8%;--y:28%;--r:3deg;--tx:24px;--ty:10px;--d:.1s">cat food</span>
+        <span class="chip" style="--x:40%;--y:36%;--r:-4deg;--tx:-10px;--ty:0;--d:.15s">reply to Brightwave</span>
+        <span class="chip" style="--x:0%;--y:52%;--r:-2deg;--tx:30px;--ty:-10px;--d:.2s">fix the bookshelf</span>
+        <span class="chip" style="--x:44%;--y:60%;--r:6deg;--tx:-24px;--ty:-20px;--d:.25s">Sofia’s birthday</span>
+        <span class="chip" style="--x:6%;--y:76%;--r:4deg;--tx:24px;--ty:-34px;--d:.3s">that course idea</span>
+        <span class="chip" style="--x:50%;--y:84%;--r:-5deg;--tx:-30px;--ty:-40px;--d:.35s">surf?</span>
+      </div>
+      <div class="plan">
+        <header><img src="/avatars/assistant-f.webp" alt="" width="36" height="36"><div><strong>Good morning, Lisa</strong><span>A light day. Sunny, 22 °C.</span></div></header>
+        <ul>
+          <li class="now"><time>09:00</time><span>Deep work: outline the course</span></li>
+          <li><time>13:30</time><span>Reply to Brightwave and send the invoice</span></li>
+          <li><time>17:00</time><span>Surf at Santa Monica</span></li>
+          <li><span class="note"><b>Moved:</b> fix the bookshelf → Saturday, your free afternoon</span></li>
+          <li><span class="note"><b>Not forgotten:</b> Sofia’s birthday is in 4 days. Book dinner?</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <h2>Sound familiar?</h2>
+  <ul class="familiar">
+    <li>Ten tabs are open in your head, all day long.</li>
+    <li>You plan eight things for a day that fits three.</li>
+    <li>The overdue list only ever grows, and so does the guilt.</li>
+    <li>Birthdays, bills and the cat’s vaccination live on sticky notes, or nowhere.</li>
+    <li>You start something new before the last thing is done.</li>
+  </ul>
+  <p class="answer">Mein Tag doesn’t try to fix you. It takes the remembering and the juggling off your plate.</p>
+
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li>
+      <h3>Brain-dump in the chat</h3>
+      <p>Write it the way it comes out, typos and all. Mein Tag sorts it into appointments, tasks, routines and birthdays, and shows you what it saved.</p>
+      <div class="snip" aria-label="Example">
+        <div class="bubble">dentist fri 10, mum’s bday may 2 needs a gift, cat food runs out every 3 weeks</div>
+        <div class="done"><span>Event: Dentist, Friday 10:00</span><span>Person: Mum, birthday 2 May, gift ordered 7 days before</span><span>Recurring: buy cat food every 3 weeks</span></div>
+      </div>
+    </li>
+    <li>
+      <h3>Every morning, a plan that fits</h3>
+      <p>A short intro, the weather, your appointments, and only as many tasks as realistically fit around them. It picks by deadline, priority and where you will be anyway.</p>
+    </li>
+    <li>
+      <h3>What doesn’t fit gets a new day, not a red badge</h3>
+      <p>Instead of a list that keeps growing, Mein Tag suggests a concrete new day for everything that is left over. You say yes, or change one thing, and it is done.</p>
+      <div class="snip" aria-label="Example">
+        <div class="resched"><p>Today is full enough. I’d move these:</p>
+          <ul><li>Fix the bookshelf → Saturday (free afternoon)</li><li>Tax documents → Tuesday (light day, before the deadline)</li></ul>
+          <p class="ask">Should I put it in like that?</p></div>
+      </div>
+    </li>
+    <li>
+      <h3>Gentle nudges at the right moment</h3>
+      <p>Reminders at a set time, birthdays early enough to send a gift, routines like plants and pets, official weather warnings, and a check-in when you start a focus block.</p>
+    </li>
+  </ol>
+
+  <h2>Built for brains that juggle</h2>
+  <div class="principles">
+    <div><h3>Fewer, not more</h3><p>A realistic day beats a perfect list. Mein Tag plans 1–3 tasks around your appointments, not ten.</p></div>
+    <div><h3>No guilt</h3><p>Overdue isn’t a failure. Things get a new day, kindly and without lectures.</p></div>
+    <div><h3>One place</h3><p>Tasks, calendar, birthdays, routines and goals in one chat, so nothing lives on a sticky note.</p></div>
+    <div><h3>Your words</h3><p>No forms, no categories to maintain. Talk to it like to a friend who happens to be very organised.</p></div>
   </div>
+
+  <h2>Works with what you already use</h2>
+  <p>Google Calendar and Google Tasks, iCloud and other CalDAV calendars, and any calendar you can subscribe to as an .ics link. Install it on your phone’s home screen for push notifications. Available in English, German and Portuguese.</p>
+
+  <h2>Private by design</h2>
+  <p>Mein Tag is open source and runs on its operator’s own server. Your data is never sold or used for advertising. You use your own AI key, so you also stay in control of costs. This instance is run privately by {{OPERATOR}} for personal use and a few invited people; there is no public sign-up.</p>
 
   <h2>How Mein Tag uses your Google data</h2>
   <p>Connecting a Google account is optional. If you connect it, Mein Tag asks for these permissions and uses them only for the features below:</p>
@@ -41,16 +111,21 @@
     <tr><th>Google Calendar events (edit)</th><td>Creates, moves or deletes an appointment only when you explicitly ask for it in the chat.</td></tr>
     <tr><th>Google Tasks</th><td>Keeps your tasks in sync in both directions with two lists the app creates (“{{TASKLIST}}” and “{{TODAYLIST}}”), so you can also see them in Google Tasks and its home-screen widget.</td></tr>
   </table>
-  <p>Mein Tag never sells Google user data, never uses it for advertising, and does not use it to develop or train AI models. To write your morning brief and chat replies, the relevant appointments and tasks are sent to the AI service configured for your account ({{AI}}), only to generate that answer for you. You can disconnect Google at any time in the app or at <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</p>
-  <p>Google data is used only to show and manage your own appointments and tasks. Read the full details in our <a href="/privacy">Privacy Policy</a>.</p>
+  <p>Mein Tag never sells Google user data, never uses it for advertising, and does not use it to develop or train AI models. To write your morning brief and chat replies, the relevant appointments and tasks are sent to the AI service configured for your account ({{AI}}), only to generate that answer for you. You can disconnect Google at any time in the app or at <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>. Read the full details in our <a href="/privacy">Privacy Policy</a>.</p>
 
   <h2>Acceptable use</h2>
-  <p>Mein Tag is for personal day planning only. It does not generate images, and it must not be used, and is not used, to create AI-generated non-consensual intimate imagery (NCII) or any other sexual, deceptive or harmful content. Google APIs and Google user data are used exclusively for the calendar and task features described above. See our <a href="/terms">Terms of Use</a>.</p>
+  <p>Mein Tag is a text-based tool for personal day planning only. It does not generate images, and it must not be used, and is not used, to create AI-generated non-consensual intimate imagery (NCII) or any other sexual, deceptive or harmful content. Google APIs and Google user data are used exclusively for the calendar and task features described above. See our <a href="/terms">Terms of Use</a>.</p>
   <p class="muted">Mein Tag’s use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+  <h2>Questions</h2>
+  <details><summary>Is this a medical app for ADHD?</summary><p>No. Mein Tag is a planning tool. It does not diagnose or treat anything and doesn’t replace professional support. Many people with ADHD find it helpful because it takes over the remembering and keeps days realistic.</p></details>
+  <details><summary>What does it cost?</summary><p>The app itself is free. The AI runs on your own key with Anthropic or DeepSeek, who bill you directly for what you use. The app shows an estimate of this month’s costs.</p></details>
+  <details><summary>How do I get access?</summary><p>Ask for an invite with the <a href="/support?topic=invite&amp;lang=en">contact form</a>, or run your own copy from <a href="https://github.com/anf0081/mein-tag" rel="noopener">GitHub</a>.</p></details>
+  <details><summary>Does it work on my phone?</summary><p>Yes. Open it in your browser and add it to your home screen. It works on Android and iPhone, with notifications.</p></details>
 
   <footer>
     Mein Tag · run by {{OPERATOR}}{{CONTACT}}
-    <nav><a href="/about">About</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Use</a><a href="/datenschutz">Datenschutz (Deutsch)</a><a href="https://github.com/anf0081/mein-tag" rel="noopener">Source code</a><a href="/">Sign in</a></nav>
+    <nav><a href="/about">About</a><a href="/support?lang=en">Support</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Use</a><a href="/datenschutz">Datenschutz (Deutsch)</a><a href="https://github.com/anf0081/mein-tag" rel="noopener">Source code</a><a href="/">Sign in</a></nav>
   </footer>
 </main>
 </body>

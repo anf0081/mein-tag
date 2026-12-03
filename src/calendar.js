@@ -1,9 +1,12 @@
 import { addDays, localNow, localToUtc } from './util.js';
+import { createCaldav } from './caldav.js';
+import { parseICS, expandEvents, buildEvent, patchEvent } from './ical.js';
+import { safeFeedUrl } from './news.js';
 
 export const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/tasks';
 
-/** getState: liefert den App-Zustand; dort können Zugangsdaten unter state.google liegen (in der App eingetragen). */
-export function createCalendar(env, getState = () => ({})) {
+/** Google Kalender. getState: liefert den App-Zustand; dort können Zugangsdaten unter state.google liegen (in der App eingetragen). */
+function createGoogleCalendar(env, getState = () => ({})) {
   const creds = () => {
     const g = getState()?.google || {};
     // Google-App (Client-ID + Secret) immer als Paar: .env → selbst in der App eingetragen → die Google-App des Servers (für eingeladene Konten)
@@ -126,6 +129,144 @@ export function createCalendar(env, getState = () => ({})) {
     get configured() { return isConfigured(); },
     creds, listEvents, createEvent, updateEvent, deleteEvent, accessToken, email,
     reset() { token = null; exp = 0; tokenFor = null; },
+  };
+}
+
+// ---------- iCal: CalDAV-Konto (z. B. iCloud) und abonnierte .ics-Kalender ----------
+const b64 = (s) => Buffer.from(s).toString('base64url');
+const unb64 = (s) => Buffer.from(s, 'base64url').toString();
+const icsCache = new Map(); // url -> { at, text }
+
+async function fetchIcs(url, allowPrivate) {
+  const u = String(url).trim().replace(/^webcals?:\/\//i, 'https://');
+  const safe = allowPrivate ? new URL(u).toString() : safeFeedUrl(u);
+  const c = icsCache.get(safe);
+  if (c && Date.now() - c.at < 15 * 60_000) return c.text;
+  const r = await fetch(safe, { signal: AbortSignal.timeout(20_000), headers: { Accept: 'text/calendar, */*' } });
+  if (!r.ok) throw new Error(`Kalender-Abo antwortet ${r.status}`);
+  if (Number(r.headers.get('content-length') || 0) > 5e6) throw new Error('Kalender-Abo ist zu groß');
+  const text = await r.text();
+  if (text.length > 5e6) throw new Error('Kalender-Abo ist zu groß');
+  if (!/BEGIN:VCALENDAR/i.test(text)) throw new Error('Unter dieser Adresse liegt kein iCal-Kalender (.ics)');
+  icsCache.set(safe, { at: Date.now(), text });
+  if (icsCache.size > 200) icsCache.delete(icsCache.keys().next().value);
+  return text;
+}
+export const testIcsUrl = (url, allowPrivate = false) => fetchIcs(url, allowPrivate).then((t) => parseICS(t).length);
+
+/**
+ * Alle Kalender einer Person zusammen: Google, ein CalDAV-Konto (iCloud …) und .ics-Abos.
+ * Gleiche Schnittstelle wie bisher; Termin-IDs: Google unverändert, CalDAV „cd:…“, Abos „ics:…“ (nur lesbar).
+ */
+export function createCalendar(env, getState = () => ({})) {
+  const google = createGoogleCalendar(env, getState);
+  const allowPrivate = env.CALDAV_ALLOW_PRIVATE === '1';
+  const st = () => getState() || {};
+  const dav = () => { const c = st().caldav; return c?.username && c?.password ? c : null; };
+  const client = () => { const c = dav(); return c ? createCaldav({ url: c.url, username: c.username, password: c.password, allowPrivate }) : null; };
+  const feeds = () => (st().ics_feeds || []).filter((f) => f.url);
+  const davCals = () => (dav()?.calendars || []).filter((c) => c.enabled !== false);
+  let davCache = null; // { key, at, events }
+
+  async function davEvents(fromDate, toDate, tz) {
+    const key = `${fromDate}|${toDate}|${tz}|${davCals().map((c) => c.href).join(',')}`;
+    if (davCache?.key === key && Date.now() - davCache.at < 60_000) return davCache.events;
+    const cl = client();
+    const fromMs = localToUtc(fromDate, '00:00', tz).getTime(), toMs = localToUtc(toDate, '00:00', tz).getTime();
+    const out = [];
+    for (const cal of davCals()) {
+      const objs = await cl.query(cal.href, fromMs, toMs);
+      for (const o of objs) {
+        for (const e of expandEvents(parseICS(o.data), fromDate, toDate, tz)) {
+          out.push({ id: `cd:${b64(o.href)}${e.recurrence ? `~${e.recurrence}` : ''}`, title: e.title, all_day: e.all_day, date: e.date, start: e.start, end: e.end, location: e.location || null, source: 'caldav', calendar: cal.name, readonly: !cal.writable || !!e.recurrence });
+        }
+      }
+    }
+    davCache = { key, at: Date.now(), events: out };
+    return out;
+  }
+  async function feedEvents(fromDate, toDate, tz) {
+    const out = [];
+    for (const f of feeds()) {
+      const text = await fetchIcs(f.url, allowPrivate);
+      for (const e of expandEvents(parseICS(text), fromDate, toDate, tz)) out.push({ id: `ics:${f.id}:${b64(`${e.uid}|${e.recurrence || ''}`)}`, title: e.title, all_day: e.all_day, date: e.date, start: e.start, end: e.end, location: e.location || null, source: 'ics', calendar: f.name, readonly: true });
+    }
+    return out;
+  }
+
+  const anyConfigured = () => google.configured || !!dav() || feeds().length > 0;
+  /** Wohin neue Termine kommen: 'google' oder die Adresse eines CalDAV-Kalenders. */
+  function writeTarget() {
+    const want = st().calendar_write;
+    const writableDav = davCals().filter((c) => c.writable);
+    if (want && want !== 'google' && writableDav.some((c) => c.href === want)) return want;
+    if (want === 'google' && google.configured) return 'google';
+    if (google.configured) return 'google';
+    return writableDav.find((c) => c.href === dav()?.write_href)?.href || writableDav[0]?.href || null;
+  }
+
+  async function listEvents(fromDate, toDate, tz) {
+    if (!anyConfigured()) return { configured: false, events: [] };
+    const jobs = [];
+    if (google.configured) jobs.push(google.listEvents(fromDate, toDate, tz).then((r) => r.events.map((e) => ({ ...e, source: 'google' }))));
+    if (dav()) jobs.push(davEvents(fromDate, toDate, tz));
+    if (feeds().length) jobs.push(feedEvents(fromDate, toDate, tz));
+    const res = await Promise.allSettled(jobs);
+    const ok = res.filter((r) => r.status === 'fulfilled');
+    const errors = res.filter((r) => r.status === 'rejected').map((r) => r.reason?.message || String(r.reason));
+    if (!ok.length) throw new Error(errors[0] || 'Kalender nicht erreichbar');
+    const events = ok.flatMap((r) => r.value).sort((a, b) => (a.date + (a.all_day ? '' : a.start || '')).localeCompare(b.date + (b.all_day ? '' : b.start || '')));
+    return { configured: true, events, errors };
+  }
+
+  function davRef(id) {
+    const [h, rec] = String(id).slice(3).split('~');
+    if (rec) throw new Error('Das ist ein Serientermin. Einzelne Termine einer Serie kann ich noch nicht ändern, bitte in der Kalender-App.');
+    return unb64(h);
+  }
+  const readOnly = () => { throw new Error('Dieser Termin kommt aus einem abonnierten Kalender (.ics) und kann nur gelesen werden.'); };
+
+  async function createEvent(input, tz) {
+    const target = writeTarget();
+    if (!target) throw new Error('Kein Kalender zum Eintragen verbunden (Google oder iCloud unter „Über dich → Verbunden“)');
+    if (target === 'google') return { ...(await google.createEvent(input, tz)), calendar: 'Google' };
+    const cl = client();
+    const { uid, href } = cl.newHref(target);
+    await cl.put(href, buildEvent({ uid, ...input }, tz), null);
+    davCache = null;
+    return { id: `cd:${b64(href)}`, calendar: davCals().find((c) => c.href === target)?.name || 'iCloud' };
+  }
+  async function updateEvent(id, ch, tz) {
+    if (String(id).startsWith('ics:')) return readOnly();
+    if (!String(id).startsWith('cd:')) return google.updateEvent(id, ch, tz);
+    const href = davRef(id), cl = client();
+    const cur = await cl.get(href);
+    const { text, before } = patchEvent(cur.text, ch, tz);
+    await cl.put(href, text, cur.etag);
+    davCache = null;
+    return { id, title: ch.title ?? before.summary };
+  }
+  async function deleteEvent(id) {
+    if (String(id).startsWith('ics:')) return readOnly();
+    if (!String(id).startsWith('cd:')) return google.deleteEvent(id);
+    const href = davRef(id), cl = client();
+    const cur = await cl.get(href);
+    const ev = parseICS(cur.text).find((e) => !e.recurrenceId);
+    if (ev?.rrule) throw new Error('Das ist ein Serientermin. Den lösche ich lieber nicht ganz, bitte in der Kalender-App.');
+    await cl.remove(href, cur.etag);
+    davCache = null;
+    return { id, title: ev?.summary || '' };
+  }
+
+  return {
+    get configured() { return anyConfigured(); },
+    get googleConfigured() { return google.configured; },
+    get caldavConfigured() { return !!dav(); },
+    writeTarget, listEvents, createEvent, updateEvent, deleteEvent,
+    creds: google.creds, accessToken: google.accessToken, email: google.email,
+    discoverCaldav: async ({ url, username, password }) => createCaldav({ url, username, password, allowPrivate }).discover(),
+    testIcs: (url) => testIcsUrl(url, allowPrivate),
+    reset() { google.reset(); davCache = null; },
   };
 }
 

@@ -7,11 +7,14 @@
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/roboto-latin.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/public.css?v=1">
+  <link rel="stylesheet" href="/public.css?v=4">
 </head>
 <body>
 <main>
-  <a class="brand" href="/about"><img class="light" src="/logo.svg" alt="" width="48" height="48"><img class="dark" src="/logo-dark.svg" alt="" width="48" height="48"><span>Mein Tag</span></a>
+  <div class="top">
+    <a class="brand" href="/ueber"><img class="light" src="/logo.svg" alt="" width="48" height="48"><img class="dark" src="/logo-dark.svg" alt="" width="48" height="48"><span>Mein Tag</span></a>
+    <nav class="lang" aria-label="Sprache"><a href="/privacy" hreflang="en">English</a> · <a href="/datenschutz" aria-current="page">Deutsch</a></nav>
+  </div>
   <h1>Datenschutzerklärung</h1>
   <p class="meta">Mein Tag – persönliche Assistenz-App · Diese Instanz betreibt: {{OPERATOR}} · <a href="/privacy">English version</a></p>
 
@@ -37,6 +40,9 @@
   </ul>
   <p>Daten werden nicht verkauft, nicht für Werbung genutzt und an niemanden sonst weitergegeben.</p>
 
+  <h2>iCloud, andere CalDAV-Kalender und Kalender-Abos</h2>
+  <p>Verbindest du einen iCloud- oder anderen CalDAV-Kalender, speichert der Server deinen Benutzernamen und ein app-spezifisches Passwort. Die App liest damit deine Termine und legt auf deinen Wunsch einzelne Termine an, ändert oder löscht sie. Abonnierte Kalender (.ics-Links) werden nur gelesen. Beim Trennen bzw. Entfernen werden die Zugangsdaten sofort gelöscht. Ein app-spezifisches Passwort kannst du außerdem jederzeit auf account.apple.com widerrufen.</p>
+
   <h2>Nutzung von Google-Daten</h2>
   <ul>
     <li><strong>Worauf zugegriffen wird:</strong> Kalendertermine (lesen), Termine anlegen, ändern oder löschen sowie Google Aufgaben.</li>
@@ -57,7 +63,7 @@
 
   <footer>
     Mein Tag · betrieben von {{OPERATOR}}{{CONTACT}}
-    <nav><a href="/about">Über Mein Tag</a><a href="/datenschutz">Datenschutz</a><a href="/privacy">Privacy Policy (English)</a><a href="/terms">Terms of Use (English)</a><a href="https://github.com/anf0081/mein-tag" rel="noopener">Quellcode</a><a href="/">Anmelden</a></nav>
+    <nav><a href="/ueber">Über Mein Tag</a><a href="/support?lang=de">Support</a><a href="/datenschutz">Datenschutz</a><a href="/privacy">Privacy Policy (English)</a><a href="/terms">Terms of Use (English)</a><a href="https://github.com/anf0081/mein-tag" rel="noopener">Quellcode</a><a href="/">Anmelden</a></nav>
   </footer>
 </main>
 </body>

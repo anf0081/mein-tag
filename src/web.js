@@ -16,6 +16,7 @@ import { PROVIDERS, MODEL_OPTIONS, ROLES, provider as aiProvider, resolveModel, 
 import { ensureHolidays, holidayLabel, holidayPlace, holidaysBetween } from './holidays.js';
 import { describeWarning, warningRegions } from './warnings.js';
 import { L } from './i18n.js';
+import { SUPPORT_T, pageLang } from './support.js';
 import { FEEDS, enabledFeedIds, enabledFeeds, feedTitle, fetchFeed, safeFeedUrl } from './news.js';
 
 const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -323,7 +324,11 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
             key_in_env: { anthropic: !!env.ANTHROPIC_API_KEY, deepseek: !!env.DEEPSEEK_API_KEY },
           }, weather_places: (state.profile.weather_places || []).map((p) => ({ name: p.name, label: p.label })), location: state.profile.location?.name || null,
           memory: state.memory.slice(-60).reverse().map((m) => ({ id: m.id, text: m.text })), goals,
-          calendar: ctx.calendar.configured, tasks: !!ctx.tasks?.configured, push_devices: state.push_subs.length,
+          calendar: ctx.calendar.googleConfigured ?? ctx.calendar.configured, tasks: !!ctx.tasks?.configured, push_devices: state.push_subs.length,
+          caldav: state.caldav?.username ? { connected: true, username: state.caldav.username, url: state.caldav.url, icloud: /icloud\.com/i.test(state.caldav.url || ''),
+            calendars: (state.caldav.calendars || []).map((c) => ({ href: c.href, name: c.name, color: c.color, enabled: c.enabled !== false, writable: !!c.writable })) } : { connected: false },
+          ics_feeds: (state.ics_feeds || []).map((f) => ({ id: f.id, name: f.name, host: (() => { try { return new URL(f.url.replace(/^webcals?:/i, 'https:')).hostname; } catch { return ''; } })() })),
+          calendar_write: ctx.calendar.writeTarget?.() || null,
           google: { has_client: !!(ctx.calendar.creds().id && ctx.calendar.creds().secret), via_env: !!env.GOOGLE_REFRESH_TOKEN, email: state.google?.email || null, redirect_uri: redirectUri(req) },
           onboarding_done: state.onboarding.done,
         });
@@ -540,7 +545,66 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
         state.gtoday = null;
         state.gtask_deletes = [];
         ctx.save(); ctx.calendar.reset(); ctx.tasks?.reset();
-        return json(res, 200, { ok: true, env_connected: ctx.calendar.configured });
+        return json(res, 200, { ok: true, env_connected: ctx.calendar.googleConfigured ?? ctx.calendar.configured });
+      }
+      // ---- iCal: CalDAV-Konto (iCloud …) und .ics-Abos ----
+      case 'POST /api/caldav/connect': {
+        const b = await readJson(req);
+        const url = String(b.url || '').trim() || 'https://caldav.icloud.com/';
+        const username = String(b.username || '').trim(), password = String(b.password || '').replace(/\s+/g, b.keep_spaces ? ' ' : '');
+        if (!username || !password) return json(res, 400, { error: 'Benutzername und Passwort fehlen' });
+        let cals;
+        try { cals = await ctx.calendar.discoverCaldav({ url, username, password }); }
+        catch (e) { return json(res, 400, { error: e.name === 'TimeoutError' ? 'Der Kalender-Server antwortet nicht' : e.message }); }
+        const firstWritable = cals.find((c) => c.writable);
+        state.caldav = { url, username, password, calendars: cals.map((c) => ({ ...c, enabled: true })), write_href: firstWritable?.href || null };
+        if (!ctx.calendar.googleConfigured && firstWritable) state.calendar_write = firstWritable.href;
+        queueSettingNote(state, 'caldav', `Kalender verbunden (CalDAV/${/icloud/i.test(url) ? 'iCloud' : new URL(url).hostname}): ${cals.map((c) => c.name).join(', ')}`);
+        ctx.save(); ctx.calendar.reset();
+        return json(res, 200, { ok: true, calendars: cals.length });
+      }
+      case 'POST /api/caldav/calendar': {
+        const b = await readJson(req);
+        const c = (state.caldav?.calendars || []).find((x) => x.href === b.href);
+        if (!c) return json(res, 404, { error: 'Kalender nicht gefunden' });
+        c.enabled = !!b.enabled; ctx.save(); ctx.calendar.reset();
+        return json(res, 200, { ok: true });
+      }
+      case 'POST /api/calendar/write': {
+        const b = await readJson(req);
+        const t = String(b.target || '');
+        const okT = t === 'google' ? ctx.calendar.googleConfigured : (state.caldav?.calendars || []).some((c) => c.href === t && c.writable);
+        if (!okT) return json(res, 400, { error: 'Dieser Kalender kann nicht beschrieben werden' });
+        state.calendar_write = t; if (t !== 'google' && state.caldav) state.caldav.write_href = t;
+        ctx.save();
+        return json(res, 200, { ok: true, calendar_write: ctx.calendar.writeTarget() });
+      }
+      case 'POST /api/caldav/disconnect': {
+        delete state.caldav;
+        if (state.calendar_write && state.calendar_write !== 'google') delete state.calendar_write;
+        queueSettingNote(state, 'caldav', 'CalDAV-/iCloud-Kalender getrennt');
+        ctx.save(); ctx.calendar.reset();
+        return json(res, 200, { ok: true });
+      }
+      case 'POST /api/ics/add': {
+        const b = await readJson(req);
+        const url = String(b.url || '').trim();
+        if (!url) return json(res, 400, { error: 'Adresse fehlt' });
+        if ((state.ics_feeds || []).length >= 10) return json(res, 400, { error: 'Höchstens 10 Kalender-Abos' });
+        let n;
+        try { n = await ctx.calendar.testIcs(url); }
+        catch (e) { return json(res, 400, { error: e.name === 'TimeoutError' ? 'Die Adresse antwortet nicht' : e.message }); }
+        const name = String(b.name || '').trim().slice(0, 40) || (() => { try { return new URL(url.replace(/^webcals?:/i, 'https:')).hostname; } catch { return 'Kalender'; } })();
+        (state.ics_feeds ||= []).push({ id: rid(), name, url });
+        queueSettingNote(state, `ics_${name}`, `Kalender-Abo hinzugefügt: ${name}`);
+        ctx.save(); ctx.calendar.reset();
+        return json(res, 200, { ok: true, events: n });
+      }
+      case 'POST /api/ics/delete': {
+        const b = await readJson(req);
+        state.ics_feeds = (state.ics_feeds || []).filter((f) => f.id !== b.id);
+        ctx.save(); ctx.calendar.reset();
+        return json(res, 200, { ok: true });
       }
       case 'GET /api/widget-url': return json(res, 200, { path: `/api/widget?t=${state.widget_token}` });
       case 'GET /api/push/key': return json(res, 200, { key: vapid.publicKey });
@@ -566,7 +630,7 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
 
   /** Datenschutzseite mit den Angaben der Betreiberin/des Betreibers dieser Instanz (aus der .env). */
   /** Öffentliche Seiten mit Angaben aus der .env: Datenschutz (de/en) und die Startseite für Google (/about). */
-  function servePage(res, file, lang) {
+  function servePage(res, file, lang, extra = {}) {
     const h = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const en = lang === 'en';
     const op = env.PRIVACY_OPERATOR?.trim();
@@ -582,15 +646,22 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
       .replaceAll('{{SERVER_LOCATION}}', loc ? (en ? ` (location: ${h(loc)})` : ` (Standort: ${h(loc)})`) : '')
       .replaceAll('{{AI}}', h(ai))
       .replaceAll('{{TASKLIST}}', h(env.GOOGLE_TASKLIST?.trim() && env.GOOGLE_TASKLIST.trim() !== 'Mein Tag' ? env.GOOGLE_TASKLIST.trim() : 'Alle Aufgaben'))
-      .replaceAll('{{TODAYLIST}}', h(env.GOOGLE_TODAY_LIST || 'Heute'));
+      .replaceAll('{{TODAYLIST}}', h(env.GOOGLE_TODAY_LIST || 'Heute'))
+      .replace(/\{\{T:([a-z_]+)\}\}/g, (_, k) => h(extra.t?.[k] ?? k))
+      .replace(/\{\{(LANG|TS|HOME|PRIVACY)\}\}/g, (_, k) => h(extra[k] ?? ''));
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
     res.end(html);
   }
 
   function serveStatic(req, res, url) {
-    const PAGES = { '/datenschutz': ['datenschutz.html', 'de'], '/datenschutz.html': ['datenschutz.html', 'de'], '/privacy': ['privacy.html', 'en'], '/privacy.html': ['privacy.html', 'en'], '/about': ['about.html', 'en'], '/about.html': ['about.html', 'en'], '/terms': ['terms.html', 'en'], '/terms.html': ['terms.html', 'en'] };
+    const PAGES = { '/datenschutz': ['datenschutz.html', 'de'], '/datenschutz.html': ['datenschutz.html', 'de'], '/privacy': ['privacy.html', 'en'], '/privacy.html': ['privacy.html', 'en'], '/about': ['about.html', 'en'], '/about.html': ['about.html', 'en'], '/terms': ['terms.html', 'en'], '/terms.html': ['terms.html', 'en'], '/ueber': ['ueber.html', 'de'], '/ueber.html': ['ueber.html', 'de'] };
     const page = PAGES[url.pathname.replace(/\/$/, '') || '/'];
     if (page) { servePage(res, ...page); return; }
+    if (url.pathname === '/support' || url.pathname === '/hilfe') {
+      const lang = url.pathname === '/hilfe' ? 'de' : pageLang(req, url);
+      servePage(res, 'support.html', lang === 'de' ? 'de' : 'en', { t: SUPPORT_T[lang], LANG: lang, TS: String(Date.now()), HOME: lang === 'de' ? '/ueber' : '/about', PRIVACY: lang === 'de' ? '/datenschutz' : '/privacy' });
+      return;
+    }
     const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
     const file = path.join(PUB, path.normalize(rel));
     if (!file.startsWith(PUB + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404).end('not found'); return; }

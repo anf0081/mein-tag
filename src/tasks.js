@@ -56,7 +56,7 @@ export function dedupeTodos(st) {
 
 export function createTaskSync(ctx) {
   const { env } = ctx;
-  const isOn = () => !!ctx.calendar?.configured && env.GOOGLE_TASKS !== '0';
+  const isOn = () => !!(ctx.calendar?.googleConfigured ?? ctx.calendar?.configured) && env.GOOGLE_TASKS !== '0'; // Google Aufgaben nur mit Google-Verbindung
   let listId = null, todayListId = null, running = null, again = false, timer = null;
 
   async function g(p, opts = {}) {

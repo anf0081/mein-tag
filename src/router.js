@@ -3,10 +3,11 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { limiter, MIN_PASSWORD } from './accounts.js';
 
-export function createRouter({ env, owner, accounts, sessions, instances, startGuest, stopGuest, oauth }) {
+export function createRouter({ env, owner, accounts, sessions, instances, startGuest, stopGuest, oauth, support }) {
   const loginIp = limiter(8, 10 * 60_000);       // Fehlversuche je IP
   const loginUser = limiter(10, 60 * 60_000);    // Fehlversuche je Benutzername
   const inviteIp = limiter(10, 60 * 60_000);     // Einladungslinks prüfen/annehmen je IP
+  const supportIp = limiter(5, 60 * 60_000);     // Support-Anfragen je IP
 
   const json = (res, status, obj, headers = {}) => {
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
@@ -77,6 +78,15 @@ export function createRouter({ env, owner, accounts, sessions, instances, startG
         console.log(`Neues Konto über Einladung: ${acc.username}`);
         return json(res, 200, { ok: true, account: accountInfo(acc.id) }, { 'Set-Cookie': cookieFor(req, acc.id) });
       } catch (e) { inviteIp.hit(ip); throw e; }
+    }
+    if (r === 'POST /api/support' && support) {
+      const ip = clientIp(req);
+      if (supportIp.blocked(ip)) return json(res, 429, { error: 'Zu viele Anfragen, bitte später nochmal.' });
+      const b = await readJson(req, 2e4);
+      supportIp.hit(ip);
+      const acc = sid ? accountInfo(sid) : null;
+      const out = await support.submit(b, { ip, account: acc ? (acc.is_owner ? `Besitzerin${acc.username ? ` (@${acc.username})` : ''}` : `@${acc.username}`) : null });
+      return json(res, 200, out);
     }
     if (r === 'GET /api/google/callback') {
       const ent = oauth.get(url.searchParams.get('state') || '');

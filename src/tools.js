@@ -82,13 +82,13 @@ export const TOOL_DEFS = [
   def('remember', 'Dauerhaft merken: Präferenz, Feedback, Gewohnheit oder Fakt, der künftig Antworten und Briefe verbessern soll. Kurz und konkret formulieren.', { text: str('') }, ['text']),
   def('forget', 'Eine gemerkte Sache vergessen.', { id: str('Memory-ID') }, ['id']),
   def('calendar_list', 'Kalendertermine abrufen.', { from: str('YYYY-MM-DD'), days: { type: 'integer', description: 'Anzahl Tage (Standard 7)' } }),
-  def('calendar_create', 'Termin im Google Kalender anlegen. Bei ausdrücklichem Auftrag der Nutzerin direkt ausführen.', {
+  def('calendar_create', 'Termin im verbundenen Kalender anlegen (Google oder iCloud/CalDAV, je nach Einstellung „Neue Termine in“). Bei ausdrücklichem Auftrag der Nutzerin direkt ausführen.', {
     title: str(''), date: str('YYYY-MM-DD'), start: str('HH:MM'), end: str('HH:MM'), all_day: { type: 'boolean' }, description: str(''), location: str(''),
   }, ['title', 'date']),
-  def('calendar_update', 'Termin im Google Kalender ändern (verschieben, umbenennen). id vorher mit calendar_list holen. Nur Felder angeben, die sich ändern.', {
+  def('calendar_update', 'Termin ändern (verschieben, umbenennen). Termine mit [nur lesen] gehen nicht (Abo oder Serientermin). id vorher mit calendar_list holen. Nur Felder angeben, die sich ändern.', {
     id: str('Termin-ID aus calendar_list'), title: str(''), date: str('YYYY-MM-DD'), start: str('HH:MM'), end: str('HH:MM'), all_day: { type: 'boolean' }, location: str(''), description: str(''),
   }, ['id']),
-  def('calendar_delete', 'Termin im Google Kalender löschen. Nur auf ausdrücklichen Wunsch; id vorher mit calendar_list holen.', { id: str('Termin-ID aus calendar_list') }, ['id']),
+  def('calendar_delete', 'Termin löschen. Termine mit [nur lesen] gehen nicht. Nur auf ausdrücklichen Wunsch; id vorher mit calendar_list holen.', { id: str('Termin-ID aus calendar_list') }, ['id']),
   def('set_reminder', 'Erinnerung zu einer bestimmten Uhrzeit (kommt als Push-Benachrichtigung).', { text: str('Woran erinnern'), date: str('YYYY-MM-DD, Standard heute'), time: str('HH:MM') }, ['text', 'time']),
   def('list_reminders', 'Offene Uhrzeit-Erinnerungen auflisten.', {}),
   def('cancel_reminder', 'Uhrzeit-Erinnerung löschen.', { id: str('') }, ['id']),
@@ -332,7 +332,7 @@ const handlers = {
   async calendar_list({ from, days = 7 }, { calendar, today, tz }) {
     const f = from || today();
     const { configured, events } = await calendar.listEvents(f, addDays(f, days), tz());
-    return configured ? events.map((e) => `[${e.id}] ${fmtEvent(e)}`) : { error: 'Google Kalender ist nicht verbunden' };
+    return configured ? events.map((e) => `[${e.id}] ${fmtEvent(e)}${e.calendar ? ` · ${e.calendar}` : ''}${e.readonly ? ' [nur lesen]' : ''}`) : { error: 'Kein Kalender verbunden (Google, iCloud oder .ics-Abo unter „Über dich → Verbunden“)' };
   },
   calendar_create(input, { calendar, tz }) { return calendar.createEvent(input, tz()); },
   complete_onboarding_section({ section }, { state }) { state.onboarding.sections[section] = true; return { ok: true }; },

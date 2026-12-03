@@ -21,11 +21,12 @@ export async function gatherFacts(ctx) {
   const warnings = [];
 
   try {
-    const { configured, events } = await calendar.listEvents(n.date, addDays(n.date, 8), z);
+    const { configured, events, errors } = await calendar.listEvents(n.date, addDays(n.date, 8), z);
+    for (const er of errors || []) warnings.push(`Kalender: ${er}`);
     facts.calendar = configured ? events.filter((e) => e.date === n.date).map(fmtEvent) : [];
     today.events = configured ? events.filter((e) => e.date === n.date).map((e) => ({ title: e.title, line: fmtEvent(e) })) : [];
     facts._weekEvents = configured ? events : [];
-    if (!configured) warnings.push('Google Kalender nicht verbunden');
+    if (!configured) warnings.push('Kein Kalender verbunden');
   } catch (e) { warnings.push(`Kalender: ${e.message}`); facts.calendar = []; }
 
   let forecast = [];

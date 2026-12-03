@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{T:title}} – Mein Tag</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/roboto-latin.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/public.css?v=4">
+</head>
+<body>
+<main>
+  <div class="top">
+    <a class="brand" href="{{HOME}}"><img class="light" src="/logo.svg" alt="" width="48" height="48"><img class="dark" src="/logo-dark.svg" alt="" width="48" height="48"><span>Mein Tag</span></a>
+    <nav class="lang" aria-label="Language"><a href="/support?lang=en" hreflang="en">English</a> · <a href="/support?lang=de" hreflang="de">Deutsch</a> · <a href="/support?lang=pt" hreflang="pt">Português</a></nav>
+  </div>
+  <h1>{{T:title}}</h1>
+  <p class="lead">{{T:lead}}</p>
+
+  <form id="support-form" class="form" novalidate>
+    <input type="hidden" name="ts" value="{{TS}}">
+    <div class="hp" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+    <p id="who" class="meta" hidden></p>
+    <label class="fld"><span>{{T:topic}}</span>
+      <select name="topic" id="topic">
+        <option value="question">{{T:t_question}}</option>
+        <option value="problem">{{T:t_problem}}</option>
+        <option value="idea">{{T:t_idea}}</option>
+        <option value="invite">{{T:t_invite}}</option>
+        <option value="privacy">{{T:t_privacy}}</option>
+      </select>
+    </label>
+    <label class="fld"><span>{{T:name}}</span><input name="name" type="text" maxlength="80" autocomplete="name"></label>
+    <label class="fld"><span>{{T:email}} *</span><input name="email" type="email" maxlength="160" autocomplete="email" required></label>
+    <label class="fld"><span>{{T:message}} *</span><textarea name="message" rows="7" maxlength="5000" required placeholder="{{T:placeholder}}"></textarea></label>
+    <p class="muted">{{T:privacy_note}}</p>
+    <div class="cta"><button class="btn filled" type="submit" id="send">{{T:send}}</button></div>
+    <p id="status" role="status" aria-live="polite"></p>
+  </form>
+
+  <footer>
+    Mein Tag · {{T:run_by}} {{OPERATOR}}{{CONTACT}}
+    <nav><a href="{{HOME}}">{{T:about}}</a><a href="{{PRIVACY}}">{{T:privacy}}</a><a href="/terms">Terms of Use</a><a href="/">{{T:open_app}}</a></nav>
+  </footer>
+</main>
+<script>
+(() => {
+  const f = document.getElementById('support-form');
+  const st = document.getElementById('status');
+  const T = { sending: '{{T:sending}}', ok: '{{T:ok}}', err: '{{T:err}}', need: '{{T:need}}', who: '{{T:who}}' };
+  const topic = new URLSearchParams(location.search).get('topic');
+  if (topic && f.topic.querySelector(`option[value="${CSS.escape(topic)}"]`)) f.topic.value = topic;
+  fetch('/api/session').then((r) => r.json()).then((j) => {
+    if (j.authed && j.account) { const w = document.getElementById('who'); w.textContent = `${T.who} ${j.account.username ? '@' + j.account.username : ''}`.trim(); w.hidden = false; }
+  }).catch(() => {});
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!f.email.checkValidity() || !f.message.value.trim()) { st.textContent = T.need; st.className = 'error'; return; }
+    const btn = document.getElementById('send'); btn.disabled = true; st.textContent = T.sending; st.className = 'muted';
+    try {
+      const body = Object.fromEntries(new FormData(f));
+      const r = await fetch('/api/support', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, lang: document.documentElement.lang }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || T.err);
+      f.reset(); st.textContent = T.ok; st.className = 'ok';
+    } catch (err) { st.textContent = err.message || T.err; st.className = 'error'; }
+    finally { btn.disabled = false; }
+  });
+})();
+</script>
+</body>
+</html>

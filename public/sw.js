@@ -1,4 +1,4 @@
-const CACHE = 'meintag-v48';
+const CACHE = 'meintag-v50';
 const SHELL = ['/', '/app.js', '/i18n.js', '/i18n-dict.js', '/style.css', '/theme.js', '/fonts/roboto-latin.woff', '/manifest.webmanifest', '/icon-192.png?v=2', '/logo.svg', '/logo-dark.svg', '/avatars/assistant-f.webp', '/avatars/assistant-m.webp', '/avatars/assistant-d.webp'];
 
 self.addEventListener('install', (e) => {

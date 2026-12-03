@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#FBF9F4">
-  <script src="/theme.js?v=48"></script>
+  <script src="/theme.js?v=50"></script>
   <title>Mein Tag</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/favicon.ico" sizes="any">
@@ -12,7 +12,7 @@
   <link rel="icon" href="/icon-192.png?v=2" sizes="192x192">
   <link rel="apple-touch-icon" href="/icon-192.png?v=2">
   <link rel="preload" href="/fonts/roboto-latin.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=48">
+  <link rel="stylesheet" href="/style.css?v=50">
 </head>
 <body>
   <!-- Anmeldung -->
@@ -59,7 +59,7 @@
         <button type="submit" class="btn filled" id="su-submit">Konto erstellen</button>
         <p id="signup-error" class="error" role="alert"></p>
       </form>
-      <p class="login-links body-m"><a href="/about">Über Mein Tag</a> · <a href="/datenschutz">Datenschutz</a></p>
+      <p class="login-links body-m"><a href="/about" id="about-link">Über Mein Tag</a> · <a href="/support" id="support-link">Support</a> · <a href="/datenschutz" id="privacy-link">Datenschutz</a></p>
     </div>
   </section>
 
@@ -216,6 +216,25 @@
       </div>
     </form>
   </dialog>
+  <dialog id="caldav-dialog" aria-labelledby="caldav-title">
+    <form id="caldav-form" class="stack">
+      <h2 id="caldav-title" class="title-l">Apple-Kalender verbinden</h2>
+      <div class="segmented" role="radiogroup" aria-label="Anbieter">
+        <label><input type="radio" name="caldav-kind" value="icloud" checked>iCloud</label>
+        <label><input type="radio" name="caldav-kind" value="other">Anderer CalDAV-Server</label>
+      </div>
+      <p class="body-m" id="caldav-help-icloud" data-no-i18n>Apple verlangt dafür ein <strong>app-spezifisches Passwort</strong>, nicht dein normales Apple-Passwort: Auf <a href="https://account.apple.com" target="_blank" rel="noopener">account.apple.com</a> anmelden → <em>Anmeldung und Sicherheit</em> → <em>App-spezifische Passwörter</em> → neues Passwort „Mein Tag“ erstellen und hier einfügen.</p>
+      <p class="body-m" id="caldav-help-other" hidden>Zum Beispiel Nextcloud, Fastmail, mailbox.org oder Posteo. Die CalDAV-Adresse steht in den Einstellungen deines Anbieters.</p>
+      <div class="field" id="caldav-url-f" hidden><label for="caldav-url">CalDAV-Adresse</label><input id="caldav-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://…"></div>
+      <div class="field"><label for="caldav-user" id="caldav-user-l">Apple-ID (E-Mail)</label><input id="caldav-user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+      <div class="field"><label for="caldav-pass" id="caldav-pass-l">App-spezifisches Passwort</label><input id="caldav-pass" type="password" autocomplete="off" placeholder="xxxx-xxxx-xxxx-xxxx" required></div>
+      <p class="error" id="caldav-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn text" data-action="caldav-cancel">Abbrechen</button>
+        <button type="submit" class="btn filled" id="caldav-submit">Verbinden</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="reset-dialog" aria-labelledby="reset-title">
     <form id="reset-form" class="stack">
       <h2 id="reset-title" class="title-l">Alles löschen?</h2>
@@ -243,6 +262,6 @@
   </dialog>
   <input type="file" id="file-input" accept="image/*" hidden>
   <div id="toast" class="toast" role="status" hidden></div>
-  <script src="/app.js?v=48" type="module"></script>
+  <script src="/app.js?v=50" type="module"></script>
 </body>
 </html>

@@ -130,6 +130,41 @@ add('Foto hochladen', 'Upload photo', 'Carregar foto');
 add('Noch kein Bild', 'No picture yet', 'Ainda sem imagem');
 add('Sprache', 'Language', 'Idioma');
 // Konten und Einladungen
+add('https://… oder webcal://…', 'https://… or webcal://…', 'https://… ou webcal://…');
+add('Der Kalender-Server ist nicht erreichbar', 'The calendar server cannot be reached', 'O servidor de calendário não está acessível');
+add('Hilfe & Support', 'Help & support', 'Ajuda e suporte');
+add('Frage, Problem oder Idee?', 'A question, a problem or an idea?', 'Uma pergunta, um problema ou uma ideia?');
+add('Schreib mir, die Nachricht geht direkt an mich.', 'Write to me, the message comes straight to me.', 'Escreve-me, a mensagem chega diretamente a mim.');
+add('Nutzungsbedingungen', 'Terms of use', 'Termos de utilização');
+add('Apple-Kalender (iCloud)', 'Apple Calendar (iCloud)', 'Calendário Apple (iCloud)');
+add('CalDAV-Kalender', 'CalDAV calendar', 'Calendário CalDAV');
+add('Kalender', 'calendars', 'calendários');
+add('nur lesen', 'read only', 'só leitura');
+add('Neue Termine in', 'New events go to', 'Novos eventos em');
+add('Kalender-Abos (.ics)', 'Calendar subscriptions (.ics)', 'Subscrições de calendário (.ics)');
+add('Nur lesen, z. B. Schulferien, Feiertage oder ein geteilter Kalender', 'Read only, e.g. school holidays, public holidays or a shared calendar', 'Só leitura, p. ex. férias escolares, feriados ou um calendário partilhado');
+add('iCal-Adresse', 'iCal address', 'Endereço iCal');
+add('Apple-Kalender verbinden', 'Connect Apple Calendar', 'Ligar o Calendário Apple');
+add('Anderer CalDAV-Server', 'Other CalDAV server', 'Outro servidor CalDAV');
+add('Anbieter', 'Provider', 'Fornecedor');
+add('Zum Beispiel Nextcloud, Fastmail, mailbox.org oder Posteo. Die CalDAV-Adresse steht in den Einstellungen deines Anbieters.', 'For example Nextcloud, Fastmail, mailbox.org or Posteo. You will find the CalDAV address in your provider’s settings.', 'Por exemplo Nextcloud, Fastmail, mailbox.org ou Posteo. O endereço CalDAV está nas definições do teu fornecedor.');
+add('CalDAV-Adresse', 'CalDAV address', 'Endereço CalDAV');
+add('Apple-ID (E-Mail)', 'Apple ID (e-mail)', 'ID Apple (e-mail)');
+add('App-spezifisches Passwort', 'App-specific password', 'Palavra-passe específica da app');
+add('Kalender verbunden', 'Calendar connected', 'Calendário ligado');
+add('Kalender-Abo hinzugefügt', 'Calendar subscription added', 'Subscrição de calendário adicionada');
+add('Termine', 'events', 'eventos');
+add('Apple-Kalender trennen? Deine Termine bleiben in iCloud erhalten.', 'Disconnect Apple Calendar? Your events stay in iCloud.', 'Desligar o Calendário Apple? Os teus eventos ficam no iCloud.');
+add('Getrennt', 'Disconnected', 'Desligado');
+add('Anmeldung abgelehnt. Bei iCloud brauchst du ein app-spezifisches Passwort (account.apple.com → Anmeldung und Sicherheit).', 'Sign-in rejected. For iCloud you need an app-specific password (account.apple.com → Sign-In and Security).', 'Início de sessão recusado. No iCloud precisas de uma palavra-passe específica da app (account.apple.com → Início de sessão e segurança).');
+add('Kein Kalender-Konto unter dieser Adresse gefunden', 'No calendar account found at this address', 'Nenhuma conta de calendário encontrada neste endereço');
+add('Keine Kalender gefunden', 'No calendars found', 'Nenhum calendário encontrado');
+add('Keine Kalender mit Terminen gefunden', 'No calendars with events found', 'Nenhum calendário com eventos encontrado');
+add('Der Kalender-Server antwortet nicht', 'The calendar server is not responding', 'O servidor de calendário não responde');
+add('Unter dieser Adresse liegt kein iCal-Kalender (.ics)', 'There is no iCal calendar (.ics) at this address', 'Não há nenhum calendário iCal (.ics) neste endereço');
+add('Die Adresse antwortet nicht', 'The address is not responding', 'O endereço não responde');
+add('Höchstens 10 Kalender-Abos', 'At most 10 calendar subscriptions', 'No máximo 10 subscrições de calendário');
+add('Benutzername und Passwort fehlen', 'Username and password are missing', 'Faltam o nome de utilizador e a palavra-passe');
 add('Über Mein Tag', 'About Mein Tag', 'Sobre o Mein Tag');
 add('Datenschutz', 'Privacy', 'Privacidade');
 add('Dein Benutzername', 'Your username', 'O teu nome de utilizador');
@@ -430,6 +465,12 @@ export const RULES = [
 ];
 
 // Schritte im Google-Dialog (als Ganzes, weil sie Links enthalten). IDs bleiben gleich.
+// Hilfe im Dialog „Apple-Kalender verbinden“ (enthält Links, daher als HTML)
+export const CALDAV_HELP = {
+  de: 'Apple verlangt dafür ein <strong>app-spezifisches Passwort</strong>, nicht dein normales Apple-Passwort: Auf <a href="https://account.apple.com" target="_blank" rel="noopener">account.apple.com</a> anmelden → <em>Anmeldung und Sicherheit</em> → <em>App-spezifische Passwörter</em> → neues Passwort „Mein Tag“ erstellen und hier einfügen.',
+  en: 'Apple requires an <strong>app-specific password</strong> for this, not your normal Apple password: sign in at <a href="https://account.apple.com" target="_blank" rel="noopener">account.apple.com</a> → <em>Sign-In and Security</em> → <em>App-Specific Passwords</em> → create a new password “Mein Tag” and paste it here.',
+  pt: 'A Apple exige uma <strong>palavra-passe específica da app</strong>, não a tua palavra-passe normal: inicia sessão em <a href="https://account.apple.com" target="_blank" rel="noopener">account.apple.com</a> → <em>Início de sessão e segurança</em> → <em>Palavras-passe específicas de apps</em> → cria uma nova palavra-passe “Mein Tag” e cola-a aqui.',
+};
 export const GOOGLE_STEPS = {
   en: `<li>On <a href="https://console.cloud.google.com" target="_blank" rel="noopener">console.cloud.google.com</a>, create a project “My Day”.</li>
 <li>Under <em>APIs &amp; Services → Library</em>, enable the <strong>Google Calendar API</strong> and the <strong>Google Tasks API</strong>.</li>

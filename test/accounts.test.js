@@ -213,7 +213,7 @@ test('Öffentliche Seiten für Google: /about, /privacy und /datenschutz ohne An
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${app.server.address().port}`;
   try {
-    for (const p of ['/about', '/privacy', '/datenschutz', '/terms']) {
+    for (const p of ['/about', '/ueber', '/privacy', '/datenschutz', '/terms']) {
       const r = await fetch(base + p); const t = await r.text();
       assert.equal(r.status, 200, p);
       assert.ok(!t.includes('{{'), `${p}: Platzhalter ersetzt`);

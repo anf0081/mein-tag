@@ -6,6 +6,7 @@ import { setAiSettings } from './claude.js';
 import { createInstance, guestEnv } from './instance.js';
 import { createAccounts, createSessions } from './accounts.js';
 import { createRouter } from './router.js';
+import { createSupport } from './support.js';
 
 export function createApp(env, { start = true } = {}) {
   const dataFile = env.DATA_FILE || './data/state.json';
@@ -45,6 +46,7 @@ export function createApp(env, { start = true } = {}) {
   for (const a of accounts.list()) if (!a.disabled) startGuest(a.id);
   if (start) owner.start();
 
-  const server = createRouter({ env, owner, accounts, sessions, instances, startGuest, stopGuest, oauth });
+  const support = createSupport({ env, dataDir });
+  const server = createRouter({ env, owner, accounts, sessions, instances, startGuest, stopGuest, oauth, support });
   return { server, owner, accounts, sessions, instances, oauth, startGuest, stopAll() { owner.stop(); for (const id of [...instances.keys()]) stopGuest(id); } };
 }

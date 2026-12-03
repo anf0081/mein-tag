@@ -1,6 +1,6 @@
 // Mein Tag – App-Logik (ohne Framework)
 import { getLang, locale, setLang, startI18n, tr, missing } from './i18n.js';
-import { GOOGLE_STEPS } from './i18n-dict.js';
+import { GOOGLE_STEPS, CALDAV_HELP } from './i18n-dict.js';
 window.__i18nMissing = missing;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -152,7 +152,11 @@ async function api(path, body) {
 }
 
 // ---------- Anmeldung ----------
-function showLogin() { $('#app').hidden = true; $('#login').hidden = false; $('#signup-form').hidden = true; $('#login-form').hidden = false; $('#login-intro').hidden = false; ($('#username').value ? $('#password') : $('#username')).focus(); }
+function loginLinks() {
+  const de = getLang() === 'de';
+  $('#about-link').href = de ? '/ueber' : '/about'; $('#privacy-link').href = de ? '/datenschutz' : '/privacy'; $('#support-link').href = `/support?lang=${getLang()}`;
+}
+function showLogin() { loginLinks(); $('#app').hidden = true; $('#login').hidden = false; $('#signup-form').hidden = true; $('#login-form').hidden = false; $('#login-intro').hidden = false; ($('#username').value ? $('#password') : $('#username')).focus(); }
 // Einladungslink: /?invite=… → Konto anlegen
 let inviteToken = null;
 async function showSignup(token) {
@@ -673,6 +677,7 @@ function renderProfile() {
     <div class="item"><div class="grow"><p class="t">Google Kalender &amp; Aufgaben</p>
       <span class="s email">${p.calendar ? (g.email ? `Als ${esc(g.email)}` : 'Verbunden') + (p.tasks ? ' · Listen „Alle Aufgaben“ und „Heute“ synchron' : '') : 'Nicht verbunden'}</span></div>${gBtn}</div>
     ${!p.calendar && g.has_client ? '<div class="item"><span class="grow s">Zugangsdaten sind gespeichert.</span><button class="btn text small" data-action="google-setup">Ändern</button></div>' : ''}
+    ${calendarRows(p)}
     ${p.location ? `<div class="item"><span class="grow t">Wetter-Ort</span><span class="ok">${esc(p.location)}</span></div>` : ''}
   </section>
   ${aiSection(p.ai)}
@@ -687,11 +692,77 @@ function renderProfile() {
     <div class="item"><span class="grow s">Alles zurücksetzen und neu anfangen. Kalender und Aufgaben bei Google bleiben erhalten.</span>
       <button class="btn outlined small" data-action="reset">Alles löschen</button></div>
   </section>
+  <section class="section" aria-label="Hilfe"><h2>Hilfe &amp; Support</h2>
+    <div class="item"><span class="grow"><span class="t" style="display:block">Frage, Problem oder Idee?</span><span class="s">Schreib mir, die Nachricht geht direkt an mich.</span></span>
+      <a class="btn tonal small" href="/support?lang=${getLang()}" target="_blank" rel="noopener">Support</a></div>
+    <div class="item"><span class="grow s"><a href="/${getLang() === 'de' ? 'datenschutz' : 'privacy'}" target="_blank" rel="noopener">Datenschutz</a> · <a href="/terms" target="_blank" rel="noopener">Nutzungsbedingungen</a> · <a href="/${getLang() === 'de' ? 'ueber' : 'about'}" target="_blank" rel="noopener">Über Mein Tag</a></span></div>
+  </section>
   ${accountSection(p.account)}
   <button class="btn text" data-action="logout">Abmelden</button>`;
   $('#profile').innerHTML = html;
   if (p.account?.is_owner) loadAccounts();
 }
+
+// ---------- Weitere Kalender: iCloud/CalDAV und .ics-Abos ----------
+function calendarRows(p) {
+  const c = p.caldav || {};
+  const cals = c.calendars || [];
+  let h = `<div class="item"><div class="grow"><p class="t">${c.connected && !c.icloud ? 'CalDAV-Kalender' : 'Apple-Kalender (iCloud)'}</p>
+      <span class="s">${c.connected ? `<span data-no-i18n>${esc(c.username)}</span> · ${cals.filter((x) => x.enabled).length}/${cals.length} ${tr('Kalender')}` : tr('Nicht verbunden')}</span></div>
+      ${c.connected ? '<button class="btn outlined small" data-action="caldav-disconnect">Trennen</button>' : '<button class="btn filled small" data-action="caldav-open">Verbinden</button>'}</div>`;
+  if (c.connected) h += cals.map((x) => `<label class="item cal-row"><input type="checkbox" data-cal-href="${esc(x.href)}" ${x.enabled ? 'checked' : ''}>
+      <span class="cal-dot" style="background:${/^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : 'var(--primary)'}"></span>
+      <span class="grow t" data-no-i18n>${esc(x.name)}</span>${x.writable ? '' : `<span class="s">${tr('nur lesen')}</span>`}</label>`).join('');
+  // Wohin neue Termine kommen (nur wenn es eine Wahl gibt)
+  const opts = [...(p.calendar ? [['google', 'Google Kalender']] : []), ...cals.filter((x) => x.enabled && x.writable).map((x) => [x.href, `${c.icloud ? 'iCloud' : 'CalDAV'}: ${x.name}`])];
+  if (opts.length > 1) h += `<div class="item"><label for="cal-write" class="grow t">Neue Termine in</label>
+      <select id="cal-write" data-no-i18n>${opts.map(([v, l]) => `<option value="${esc(v)}" ${p.calendar_write === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
+  // Abonnierte Kalender (.ics / webcal)
+  h += `<div class="item"><div class="grow"><p class="t">Kalender-Abos (.ics)</p><span class="s">${tr('Nur lesen, z. B. Schulferien, Feiertage oder ein geteilter Kalender')}</span></div></div>`;
+  h += (p.ics_feeds || []).map((f) => `<div class="item"><span class="grow"><span class="t" style="display:block" data-no-i18n>${esc(f.name)}</span><span class="s" data-no-i18n>${esc(f.host)}</span></span>
+      <button class="icon-btn" data-ics-del="${esc(f.id)}" aria-label="${tr('Entfernen')}: ${esc(f.name)}">${ICON.x}</button></div>`).join('');
+  h += `<form class="item add-place" id="ics-form"><label for="ics-url" class="sr">iCal-Adresse</label><input id="ics-url" type="url" placeholder="https://… oder webcal://…" required>
+      <label for="ics-name" class="sr">Name</label><input id="ics-name" type="text" maxlength="40" placeholder="Name (optional)" style="max-width:9em"><button class="btn tonal small">Hinzufügen</button></form>`;
+  return h;
+}
+function caldavKind() {
+  const icloud = $('input[name=caldav-kind]:checked')?.value !== 'other';
+  $('#caldav-help-icloud').innerHTML = CALDAV_HELP[getLang()] || CALDAV_HELP.de;
+  $('#caldav-help-icloud').hidden = !icloud; $('#caldav-help-other').hidden = icloud; $('#caldav-url-f').hidden = icloud;
+  $('#caldav-url').required = !icloud;
+  $('#caldav-user-l').textContent = tr(icloud ? 'Apple-ID (E-Mail)' : 'Benutzername');
+  $('#caldav-pass-l').textContent = tr(icloud ? 'App-spezifisches Passwort' : 'Passwort');
+  $('#caldav-pass').placeholder = icloud ? 'xxxx-xxxx-xxxx-xxxx' : '';
+}
+$('#caldav-form').addEventListener('change', (e) => { if (e.target.name === 'caldav-kind') caldavKind(); });
+$('#caldav-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const icloud = $('input[name=caldav-kind]:checked')?.value !== 'other';
+  const btn = $('#caldav-submit'); btn.disabled = true; $('#caldav-error').textContent = '';
+  try {
+    const j = await api('/api/caldav/connect', { url: icloud ? '' : $('#caldav-url').value.trim(), username: $('#caldav-user').value.trim(), password: $('#caldav-pass').value, keep_spaces: !icloud });
+    $('#caldav-dialog').close(); $('#caldav-pass').value = '';
+    toast(`${tr('Kalender verbunden')}: ${j.calendars}`); loadProfile();
+  } catch (err) { $('#caldav-error').textContent = err.message; }
+  finally { btn.disabled = false; }
+});
+$('#profile').addEventListener('change', async (e) => {
+  const cb = e.target.closest('[data-cal-href]');
+  if (cb) { try { await api('/api/caldav/calendar', { href: cb.dataset.calHref, enabled: cb.checked }); loadProfile(); } catch (err) { toast(err.message); } return; }
+  if (e.target.id === 'cal-write') { try { await api('/api/calendar/write', { target: e.target.value }); toast('Gespeichert'); } catch (err) { toast(err.message); loadProfile(); } }
+});
+$('#profile').addEventListener('submit', async (e) => {
+  if (e.target.id !== 'ics-form') return;
+  e.preventDefault();
+  const btn = e.target.querySelector('button'); btn.disabled = true;
+  try { const j = await api('/api/ics/add', { url: $('#ics-url').value.trim(), name: $('#ics-name').value.trim() }); toast(`${tr('Kalender-Abo hinzugefügt')} (${j.events} ${tr('Termine')})`); loadProfile(); }
+  catch (err) { toast(err.message); }
+  finally { btn.disabled = false; }
+});
+$('#profile').addEventListener('click', async (e) => {
+  const del = e.target.closest('[data-ics-del]');
+  if (del) { try { await api('/api/ics/delete', { id: del.dataset.icsDel }); loadProfile(); } catch (err) { toast(err.message); } }
+});
 
 // ---------- Konten (eingeladene Personen) ----------
 const fmtDay = (ms) => (ms ? new Date(ms).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '–');
@@ -1045,6 +1116,12 @@ document.addEventListener('click', async (e) => {
   if (a === 'google-cancel') $('#google-dialog').close();
   if (a === 'copy-uri') { navigator.clipboard?.writeText($('#redirect-uri').textContent).then(() => toast('Adresse kopiert'), () => toast('Bitte von Hand kopieren')); }
   if (a === 'google-connect') location.href = '/api/google/start';
+  if (a === 'caldav-open') { $('#caldav-error').textContent = ''; caldavKind(); $('#caldav-dialog').showModal(); }
+  if (a === 'caldav-cancel') $('#caldav-dialog').close();
+  if (a === 'caldav-disconnect') {
+    if (!confirm(tr('Apple-Kalender trennen? Deine Termine bleiben in iCloud erhalten.'))) return;
+    try { await api('/api/caldav/disconnect', {}); toast('Getrennt'); loadProfile(); } catch (err) { toast(err.message); }
+  }
   if (a === 'google-disconnect') {
     if (!confirm(tr('Google-Verbindung trennen? Deine Termine und Aufgaben bei Google bleiben erhalten.'))) return;
     try { await api('/api/google/disconnect', {}); toast('Google getrennt'); loadProfile(); } catch (err) { toast(err.message); }
