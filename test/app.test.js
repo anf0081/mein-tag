@@ -7,9 +7,11 @@ import { executeTool } from '../src/tools.js';
 import { defaultState } from '../src/store.js';
 import { chatTurn } from '../src/chat.js';
 import { createBot } from '../src/bot.js';
+// Die Tests prüfen deutsche Texte; neue Konten starten sonst auf Englisch
+const deState = () => { const s = defaultState(); s.profile.language = 'de'; return s; };
 
 const mkCtx = (over = {}) => {
-  const state = defaultState();
+  const state = deState();
   return { env: { ANTHROPIC_API_KEY: 'k' }, state, save() {}, tz: () => 'Atlantic/Madeira', today: () => '2026-11-19',
     calendar: { configured: false, listEvents: async () => ({ configured: false, events: [] }) }, ...over };
 };
@@ -145,7 +147,7 @@ test('brief: sieht die letzte Unterhaltung', async () => {
 
 test('reminders: Aufgaben für Geburtstage/Feste/Reisen, je einmal; Wochenausblick', async () => {
   const { ensureReminderTodos, upcoming } = await import('../src/reminders.js');
-  const st = defaultState();
+  const st = deState();
   st.people = [{ id: 'p', name: 'Papa', birthday: '1960-12-05', tier: 'gift', gift_lead_days: 21 }, { id: 'b', name: 'Bruder', birthday: '11-23', tier: 'call' }];
   st.holidays = [{ id: 'x', name: 'Weihnachten', date: '12-24', lead_days: 35 }];
   st.trips = [{ id: 't', title: 'Hamburg', start: '2026-11-24' }];

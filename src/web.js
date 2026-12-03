@@ -228,7 +228,7 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
       case 'POST /api/logout':
         return json(res, 200, { ok: true }, { 'Set-Cookie': 'sid=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
       case 'GET /api/chat':
-        return json(res, 200, { messages: state.chat_log.slice(-120), name: state.profile.name, assistant_name: state.profile.assistant_name, assistant_gender: state.profile.assistant_gender || 'f', language: state.profile.language || 'de', avatars: avatarInfo(), onboarding_done: state.onboarding.done, push_enabled: state.push_subs.length > 0 });
+        return json(res, 200, { messages: state.chat_log.slice(-120), name: state.profile.name, assistant_name: state.profile.assistant_name, assistant_gender: state.profile.assistant_gender || 'f', language: state.profile.language || 'en', avatars: avatarInfo(), onboarding_done: state.onboarding.done, push_enabled: state.push_subs.length > 0 });
       case 'POST /api/chat': {
         const { text } = await readJson(req);
         if (typeof text !== 'string' || !text.trim()) return json(res, 400, { error: 'Text fehlt' });
@@ -312,7 +312,7 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
         return json(res, 200, {
           name: state.profile.name, assistant_name: state.profile.assistant_name, persona: personaOf(state.profile).label, persona_short: 'Warm, mit Humor und achtsam, dabei sachlich und auf Augenhöhe.', assistant_gender: state.profile.assistant_gender || 'f', user_gender: state.profile.user_gender || null,
           avatars: avatarInfo(), brief_time: state.profile.brief_time, account: auth?.account || { id: 'owner', is_owner: true },
-          language: state.profile.language || 'de', chat_retention_days: state.profile.chat_retention_days ?? 30, chat_messages: state.chat_log.length, news_feeds: enabledFeeds(state.profile).map((f) => ({ id: f.id, name: f.name, label: f.label, custom: !!f.custom, url: f.custom ? f.url : undefined })), news_catalog: FEEDS.map(({ id, name, label, lang, country }) => ({ id, name, label, lang, country })), news_status: state.news_status || null,
+          language: state.profile.language || 'en', chat_retention_days: state.profile.chat_retention_days ?? 30, chat_messages: state.chat_log.length, news_feeds: enabledFeeds(state.profile).map((f) => ({ id: f.id, name: f.name, label: f.label, custom: !!f.custom, url: f.custom ? f.url : undefined })), news_catalog: FEEDS.map(({ id, name, label, lang, country }) => ({ id, name, label, lang, country })), news_status: state.news_status || null,
           companion: { due_notify_enabled: state.profile.due_notify_enabled !== false, due_notify_time: state.profile.due_notify_time || '09:00', checkin_enabled: state.profile.checkin_enabled !== false, checkin_time: state.profile.checkin_time || '20:30', weekly_enabled: state.profile.weekly_enabled !== false, weekly_day: state.profile.weekly_day ?? 0, weekly_time: state.profile.weekly_time || '18:00' },
           safety: { warnings_enabled: state.profile.warnings_enabled !== false, warning_areas: warningRegions(state.profile), holidays_auto: state.profile.holidays_auto !== false, holiday_label: holidayLabel(holidayPlace(state.profile, state.holiday_cache)), holiday_cc: holidayPlace(state.profile, state.holiday_cache).generic ? holidayPlace(state.profile, state.holiday_cache).country : null },
           usage: usageSummary(state, ctx.today().slice(0, 7)),

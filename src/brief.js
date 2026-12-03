@@ -17,7 +17,7 @@ export async function gatherFacts(ctx) {
   const z = tz();
   const n = localNow(z);
   const today = { events: [], todos: [], routines: [] }; // für die Vollständigkeitsprüfung
-  const facts = { language: langName(state.profile), language_code: state.profile.language || 'de', date: deDate(n.date), weekday: n.weekday, name: state.profile.name, daily_schedule: state.profile.daily_schedule };
+  const facts = { language: langName(state.profile), language_code: state.profile.language || 'en', date: deDate(n.date), weekday: n.weekday, name: state.profile.name, daily_schedule: state.profile.daily_schedule };
   const warnings = [];
 
   try {

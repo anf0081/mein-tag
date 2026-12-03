@@ -12,10 +12,12 @@ import { recordUsage, usageSummary } from '../src/usage.js';
 import { holidaysForYear } from '../src/holidays.js';
 import { createCalendar } from '../src/calendar.js';
 import { localNow } from '../src/util.js';
+// Die Tests prüfen deutsche Texte; neue Konten starten sonst auf Englisch
+const deState = () => { const s = defaultState(); s.profile.language = 'de'; return s; };
 
 const TZ = 'Atlantic/Madeira';
 const mk = () => {
-  const state = defaultState();
+  const state = deState();
   state.history = [{ role: 'user', content: 'hi' }, { role: 'assistant', content: 'hallo' }];
   return { env: { ANTHROPIC_API_KEY: 'k' }, state, save() {}, tz: () => TZ, today: () => localNow(TZ).date,
     calendar: { configured: false, listEvents: async () => ({ configured: false, events: [] }) } };
@@ -99,7 +101,7 @@ test('Backup: einmal pro Tag, behält 14', () => {
 });
 
 test('Kosten: Nutzung wird summiert und geschätzt', () => {
-  const st = defaultState();
+  const st = deState();
   recordUsage(st, 'claude-sonnet-5-5', { input_tokens: 1_000_000, output_tokens: 100_000 }, '2026-11');
   recordUsage(st, 'claude-haiku-5-5', { input_tokens: 2_000_000, output_tokens: 0, server_tool_use: { web_search_requests: 3 } }, '2026-11');
   const s = usageSummary(st, '2026-11');
@@ -251,7 +253,7 @@ test('Verlauf: wird ab 24 Nachrichten verdichtet, Neuestes bleibt wörtlich, Zus
 
 test('Chatverlauf: Aufbewahrung nach Tagen, „nie“ löscht nichts, Wissen bleibt', async () => {
   const { pruneChatLog } = await import('../src/web.js');
-  const st = defaultState();
+  const st = deState();
   const now = Date.now();
   st.chat_log = [40, 10, 1].map((d, i) => ({ id: `m${i}`, ts: now - d * 864e5, role: 'user', text: `vor ${d} Tagen` }));
   st.history_summary = '- wichtig'; st.memory = [{ id: 'x', text: 'mag Tee' }];
@@ -286,7 +288,7 @@ test('Rückgängig und Wieder-öffnen: Aufgaben und Routinen', async () => {
 
 test('KI-Einstellungen aus der App: Anbieter, Modell pro Aufgabe, Schlüssel; Kosten pro Modell', async () => {
   const { setAiSettings, provider, resolveModel, apiKey } = await import('../src/claude.js');
-  const st = defaultState();
+  const st = deState();
   setAiSettings(() => st.ai);
   const env = { ANTHROPIC_API_KEY: 'sk-ant-env' };
   assert.equal(provider(env), 'anthropic');

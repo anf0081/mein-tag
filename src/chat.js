@@ -123,7 +123,7 @@ export async function chatTurn(ctx, userText, opts = {}) {
       let out;
       try {
         out = await executeTool(u.name, u.input, ctx);
-        const d = describeAction(u.name, u.input, out, ctx.state.profile.language || 'de');
+        const d = describeAction(u.name, u.input, out, ctx.state.profile.language || 'en');
         if (d) actions.push(d);
       } catch (e) { out = { error: e.message }; }
       results.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(out) });

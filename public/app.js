@@ -170,9 +170,9 @@ $('#signup-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const err = $('#signup-error'); err.textContent = '';
   if ($('#su-pass').value !== $('#su-pass2').value) { err.textContent = tr('Die Passwörter sind nicht gleich.'); return; }
-  const lang = (navigator.language || 'de').slice(0, 2);
+  const lang = (navigator.language || 'en').slice(0, 2);
   const r = await fetch('/api/invite/accept', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token: inviteToken, name: $('#su-name').value, username: $('#su-user').value, password: $('#su-pass').value, website: $('#su-website').value, language: ['de', 'en', 'pt'].includes(lang) ? lang : 'de' }) });
+    body: JSON.stringify({ token: inviteToken, name: $('#su-name').value, username: $('#su-user').value, password: $('#su-pass').value, website: $('#su-website').value, language: ['de', 'en', 'pt'].includes(lang) ? lang : 'en' }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { err.textContent = tr(j.error || 'Das hat nicht geklappt'); return; }
   history.replaceState(null, '', '/');
@@ -294,7 +294,7 @@ if (SR && micBtn) {
   micBtn.addEventListener('click', () => {
     if (rec) { rec.stop(); return; }
     rec = new SR();
-    rec.lang = { de: locale(), en: 'en-GB', pt: 'pt-PT' }[S.profile?.language || 'de'] || locale();
+    rec.lang = { de: locale(), en: 'en-GB', pt: 'pt-PT' }[S.profile?.language || 'en'] || locale();
     rec.interimResults = true; rec.continuous = false;
     const base = input.value ? `${input.value.trim()} ` : '';
     rec.onresult = (ev) => { input.value = base + [...ev.results].map((r) => r[0].transcript).join(''); autosize(); };
@@ -583,7 +583,7 @@ function renderProfile() {
   </section>
   <section class="section"><h2 id="h-lang">Sprache</h2>
     <div class="segmented three" role="radiogroup" aria-labelledby="h-lang">
-      ${[['de', 'Deutsch'], ['en', 'English'], ['pt', 'Português']].map(([k, l]) => `<label><input type="radio" name="language" value="${k}" ${(p.language || 'de') === k ? 'checked' : ''}>${l}</label>`).join('')}
+      ${[['de', 'Deutsch'], ['en', 'English'], ['pt', 'Português']].map(([k, l]) => `<label><input type="radio" name="language" value="${k}" ${(p.language || 'en') === k ? 'checked' : ''}>${l}</label>`).join('')}
     </div>
   </section>
   <section class="section"><h2 id="h-theme">Erscheinungsbild</h2>

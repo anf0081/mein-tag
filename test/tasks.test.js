@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { createTaskSync } from '../src/tasks.js';
 import { executeTool } from '../src/tools.js';
 import { defaultState } from '../src/store.js';
+// Die Tests prüfen deutsche Texte; neue Konten starten sonst auf Englisch
+const deState = () => { const s = defaultState(); s.profile.language = 'de'; return s; };
 
 // Mini-Google-Aufgaben im Speicher, mit mehreren Listen
 function fakeGoogle() {
@@ -33,7 +35,7 @@ function fakeGoogle() {
 
 test('tasks: Zwei-Wege-Sync mit Google Aufgaben', async () => {
   const G = fakeGoogle();
-  const ctx = { env: {}, state: defaultState(), save() {}, today: () => '2026-11-19', tz: () => 'Atlantic/Madeira',
+  const ctx = { env: {}, state: deState(), save() {}, today: () => '2026-11-19', tz: () => 'Atlantic/Madeira',
     calendar: { configured: true, accessToken: async () => 'tok' } };
   ctx.env.GOOGLE_TODAY = '0'; // in diesem Test nur die Hauptliste
   const sync = createTaskSync(ctx);
@@ -68,7 +70,7 @@ test('tasks: Zwei-Wege-Sync mit Google Aufgaben', async () => {
 
 test('tasks: Liste „Heute“ zeigt nur Heutiges, Abhaken erledigt in der App', async () => {
   const G = fakeGoogle();
-  const ctx = { env: {}, state: defaultState(), save() {}, today: () => '2026-11-20', tz: () => 'Atlantic/Madeira',
+  const ctx = { env: {}, state: deState(), save() {}, today: () => '2026-11-20', tz: () => 'Atlantic/Madeira',
     calendar: { configured: true, accessToken: async () => 'tok' } };
   ctx.tasks = { scheduleSync() {} };
   const sync = createTaskSync(ctx);
@@ -102,7 +104,7 @@ test('tasks: Liste „Heute“ zeigt nur Heutiges, Abhaken erledigt in der App',
 });
 
 const mkSync = (G, today = '2026-11-20') => {
-  const ctx = { env: {}, state: defaultState(), save() {}, today: () => today, tz: () => 'Atlantic/Madeira',
+  const ctx = { env: {}, state: deState(), save() {}, today: () => today, tz: () => 'Atlantic/Madeira',
     calendar: { configured: true, accessToken: async () => 'tok' } };
   ctx.tasks = { scheduleSync() {} };
   return { ctx, sync: createTaskSync(ctx) };
@@ -164,7 +166,7 @@ test('Akzeptanz: in Google verschobenes Datum aktualisiert das bestehende Todo',
 
 test('Bereinigung: vorhandene Doppel und Routine-Schatten werden zusammengeführt', async () => {
   const { dedupeTodos } = await import('../src/tasks.js');
-  const st = defaultState();
+  const st = deState();
   st.recurring = [{ id: 'r', title: 'Hühnerstall ausmisten', every: 2, unit: 'weeks', next_due: '2026-11-19' }];
   st.todos = [
     { id: '1', title: 'Weihnachtsbilder bei der Schule abholen', due: '2026-11-19', priority: 1, done: false, created: '2026-11-15', gtask_id: 'g1' },
@@ -181,7 +183,7 @@ test('tasks: alte Liste „Mein Tag“ wird zu „Alle Aufgaben“ umbenannt, ni
   const G = fakeGoogle();
   G.lists.push({ id: 'Lold', title: 'Mein Tag' });
   G.store.Lold = new Map([['g99', { id: 'g99', title: 'Steuer', status: 'needsAction', updated: G.now() }]]);
-  const ctx = { env: { GOOGLE_TODAY: '0', GOOGLE_TASKLIST: 'Mein Tag' }, state: defaultState(), save() {}, today: () => '2026-11-19', tz: () => 'Atlantic/Madeira',
+  const ctx = { env: { GOOGLE_TODAY: '0', GOOGLE_TASKLIST: 'Mein Tag' }, state: deState(), save() {}, today: () => '2026-11-19', tz: () => 'Atlantic/Madeira',
     calendar: { configured: true, accessToken: async () => 'tok' } };
   const sync = createTaskSync(ctx); ctx.tasks = { scheduleSync() {} };
   await sync.syncOnce();

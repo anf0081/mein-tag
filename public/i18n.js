@@ -3,7 +3,7 @@
 import { DICT, RULES } from './i18n-dict.js';
 
 const LOCALES = { de: 'de-DE', en: 'en-GB', pt: 'pt-PT' };
-let lang = 'de';
+let lang = 'en'; // Standard, wenn weder gespeichert noch Browsersprache Deutsch/Portugiesisch
 let saved = null;
 try { saved = typeof localStorage !== 'undefined' ? localStorage.getItem('mt-lang') : null; } catch { /* privat */ }
 if (LOCALES[saved]) lang = saved;

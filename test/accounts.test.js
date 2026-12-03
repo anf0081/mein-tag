@@ -244,3 +244,13 @@ test('Eingeladene Konten nutzen die Google-App der Besitzerin, aber nie ihr Goog
     assert.equal(inst.ctx.calendar.creds().id, 'eigene.apps.googleusercontent.com');
   } finally { app.stopAll(); }
 });
+
+test('Englisch ist Standard für neue Konten; bestehende Daten ohne Sprache bleiben Deutsch', async () => {
+  const { createStore } = await import('../src/store.js');
+  const dir = tmp();
+  assert.equal(createStore(path.join(dir, 'neu.json')).state.profile.language, 'en');
+  fs.writeFileSync(path.join(dir, 'alt.json'), JSON.stringify({ profile: { name: 'Annika' } }));
+  assert.equal(createStore(path.join(dir, 'alt.json')).state.profile.language, 'de');
+  fs.writeFileSync(path.join(dir, 'pt.json'), JSON.stringify({ profile: { language: 'pt' } }));
+  assert.equal(createStore(path.join(dir, 'pt.json')).state.profile.language, 'pt');
+});
