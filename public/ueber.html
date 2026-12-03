@@ -3,130 +3,124 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mein Tag – ruhige Tagesplanung für ADHS-Köpfe und Multitasker</title>
-  <meta name="description" content="Mein Tag ist eine ruhige persönliche Assistenz für Menschen mit ADHS und alle, die zu viel jonglieren. Erzähl ihr, was dir im Kopf herumschwirrt, und jeden Morgen bekommst du einen Tag, den du wirklich schaffen kannst.">
+  <title>Mein Tag: ein ruhiger Tagesplaner für ADHS-Köpfe und Multitasker</title>
+  <meta name="description" content="Mein Tag ist eine ruhige persönliche Assistenz für Menschen mit ADHS und alle, die zu viel jonglieren. Erzähl ihr, was dir im Kopf herumgeht, und jeden Morgen bekommst du einen Tag, den du wirklich schaffen kannst.">
+  <meta property="og:title" content="Mein Tag">
+  <meta property="og:type" content="website">
+  <meta property="og:description" content="Mein Tag ist eine ruhige persönliche Assistenz für Menschen mit ADHS und alle, die zu viel jonglieren. Erzähl ihr, was dir im Kopf herumgeht, und jeden Morgen bekommst du einen Tag, den du wirklich schaffen kannst.">
+  <meta property="og:image" content="/icon-512.png">
+  <meta name="theme-color" content="#FBF9F4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141613" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="/ueber">
   <link rel="alternate" hreflang="en" href="/about">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/dmsans-latin.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/public.css?v=4">
+  <link rel="stylesheet" href="/site.css?v=1">
+  <link rel="stylesheet" href="/home.css?v=2">
 </head>
 <body>
-<main>
-  <div class="top">
-    <a class="brand" href="/ueber"><img class="light" src="/logo.svg" alt="" width="48" height="48"><img class="dark" src="/logo-dark.svg" alt="" width="48" height="48"><span>Mein Tag</span></a>
-    <nav class="lang" aria-label="Sprache"><a href="/about" hreflang="en">English</a> · <a href="/ueber" aria-current="page">Deutsch</a></nav>
-  </div>
-
+{{HEADER}}
+<main id="top">
   <section class="hero">
-    <h1>Dein Kopf ist voll. Dein Tag muss es nicht sein.</h1>
-    <p class="lead">Mein Tag ist eine ruhige persönliche Assistenz für Menschen mit ADHS und alle, die zu viel gleichzeitig jonglieren. Erzähl ihr einfach, was dir im Kopf herumschwirrt. Jeden Morgen bekommst du einen Plan für einen Tag, den du wirklich schaffen kannst.</p>
-    <div class="cta">
-      <a class="btn filled" href="/support?topic=invite&amp;lang=de">Einladung anfragen</a>
-      <a class="btn outlined" href="https://github.com/anf0081/mein-tag" rel="noopener">Selbst betreiben</a>
-      <a class="text-link" href="/">Anmelden</a>
-    </div>
-
-    <div class="stage" role="img" aria-label="Verstreute Gedanken wie Steuer, Katzenfutter und ein Geburtstag werden zu einem kurzen, ruhigen Plan für heute.">
-      <div class="mess" aria-hidden="true">
-        <span class="chip" style="--x:2%;--y:4%;--r:-6deg">Steuer bis Januar!!</span>
-        <span class="chip" style="--x:48%;--y:12%;--r:5deg;--d:.05s">Mama zurückrufen??</span>
-        <span class="chip" style="--x:8%;--y:28%;--r:3deg;--d:.1s">Katzenfutter</span>
-        <span class="chip" style="--x:40%;--y:36%;--r:-4deg;--d:.15s">Mail an Kundin</span>
-        <span class="chip" style="--x:0%;--y:52%;--r:-2deg;--d:.2s">Regal reparieren</span>
-        <span class="chip" style="--x:44%;--y:60%;--r:6deg;--d:.25s">Sofias Geburtstag</span>
-        <span class="chip" style="--x:6%;--y:76%;--r:4deg;--d:.3s">die Kurs-Idee</span>
-        <span class="chip" style="--x:52%;--y:84%;--r:-5deg;--d:.35s">Yoga?</span>
+    <div class="glow"></div>
+    <div class="wrap">
+      <span class="eyebrow">Für ADHS-Köpfe und alle, die zu viel jonglieren</span>
+      <h1>Dein Kopf ist voll. Dein Tag muss es nicht sein.</h1>
+      <p class="lead">Mein Tag ist eine ruhige persönliche Assistenz. Erzähl ihr einfach, was dir im Kopf herumgeht, und jeden Morgen bekommst du einen Plan für einen Tag, den du wirklich schaffen kannst.</p>
+      <div class="btns">
+        <a class="btn primary" href="/support?topic=invite&amp;lang=de">Einladung anfragen</a>
+        <a class="btn ghost" href="#how">So funktioniert’s</a>
       </div>
-      <div class="plan">
-        <header><img src="/avatars/assistant-f.webp" alt="" width="36" height="36"><div><strong>Guten Morgen, Lisa</strong><span>Ein leichter Tag. Sonnig, 22 °C.</span></div></header>
-        <ul>
-          <li class="now"><time>09:00</time><span>Fokuszeit: Kurs gliedern</span></li>
-          <li><time>13:30</time><span>Mail an die Kundin und Rechnung schicken</span></li>
-          <li><time>18:00</time><span>Yoga im Park</span></li>
-          <li><span class="note"><b>Verschoben:</b> Regal reparieren → Samstag, da hast du frei</span></li>
-          <li><span class="note"><b>Nicht vergessen:</b> Sofia hat in 4 Tagen Geburtstag. Tisch reservieren?</span></li>
-        </ul>
+      <p class="aside">Oder <a href="https://github.com/anf0081/mein-tag" rel="noopener">selbst betreiben</a>, der Code ist offen.</p>
+      <div class="stage">
+        <div class="bars l" aria-hidden="true"><i style="left:0;top:0;--rot:-6deg">Steuer bis Januar!!</i><i style="left:34%;top:8%;--rot:4deg">Mama anrufen??</i><i style="left:6%;top:30%;--rot:-3deg">Katzenfutter</i><i style="left:40%;top:44%;--rot:5deg">Sofias Geburtstag</i><i style="left:2%;top:66%;--rot:-4deg">Regal reparieren</i><i style="left:30%;top:84%;--rot:3deg">surfen?</i></div>
+        <div class="bars r" aria-hidden="true"><i style="left:0;top:0;width:58%"></i><i class="soft" style="left:64%;top:0;width:22%"></i><i class="soft" style="left:8%;top:28%;width:30%"></i><i style="left:44%;top:28%;width:48%"></i><i class="warm" style="left:0;top:56%;width:20%"></i><i style="left:26%;top:56%;width:40%"></i><i class="soft" style="left:12%;top:84%;width:52%"></i></div>
+        <div class="phone p-left"><picture><source srcset="/site/de-today-dark.webp" media="(prefers-color-scheme: dark)"><img src="/site/de-today.webp" alt="Die Übersicht mit Terminen, Aufgaben und Routinen von heute" width="780" height="1688" loading="lazy"></picture></div>
+        <div class="phone p-main"><picture><source srcset="/site/de-brief-dark.webp" media="(prefers-color-scheme: dark)"><img src="/site/de-brief.webp" alt="Der Morgenbrief mit Wetter, Tagesplan als Zeitleiste und Aufgaben zum Verschieben" width="780" height="1688"></picture></div>
+        <div class="phone p-right"><picture><source srcset="/site/de-chat-dark.webp" media="(prefers-color-scheme: dark)"><img src="/site/de-chat.webp" alt="Ein Gedanken-Dump im Chat und was Mein Tag daraus gespeichert hat" width="780" height="1688" loading="lazy"></picture></div>
+      </div>
+      <div class="facts"><div class="fact"><h3>Kostenlos und Open Source</h3><p>Frag nach einer Einladung oder betreib deine eigene Kopie. Kein Abo für die App.</p></div><div class="fact"><h3>Keine Werbung, kein Tracking</h3><p>Deine Daten werden nie verkauft. Du nutzt deinen eigenen KI-Schlüssel und behältst die Kosten im Blick.</p></div><div class="fact"><h3>Sechs Sprachen</h3><p>Deutsch, Englisch, Spanisch, Französisch, Italienisch und Portugiesisch</p></div></div>
+    </div>
+  </section>
+
+  <section class="features" id="how">
+    <div class="wrap">
+      <header><span class="eyebrow">So funktioniert’s</span><h2>Vom Gedankenchaos zu einem Tag, den du schaffst</h2></header>
+<div class="row"><div class="copy"><span class="eyebrow">Gedanken abladen</span><h2>Einfach aufschreiben, Tippfehler inklusive</h2><p>Zahnarzt am Freitag, ein Geburtstag, der ein Geschenk braucht, Katzenfutter, das alle drei Wochen leer ist: Schreib es so, wie es rauskommt. Mein Tag sortiert es in Termine, Aufgaben, Routinen und Geburtstage.</p><p>Unter jeder Antwort siehst du genau, was gespeichert wurde. Nichts verschwindet in einer Blackbox.</p></div><div class="shot"><div class="phone "><picture><source srcset="/site/de-chat-dark.webp" media="(prefers-color-scheme: dark)"><img src="/site/de-chat.webp" alt="" width="780" height="1688" loading="lazy"></picture></div></div></div>
+<div class="row flip"><div class="copy"><span class="eyebrow">Morgenbrief</span><h2>Jeden Morgen ein Plan, der passt</h2><p>Eine kurze Einleitung, das Wetter, deine Termine und nur so viele Aufgaben, wie realistisch dazwischen passen. Ausgewählt nach Frist, Priorität und danach, wo du sowieso bist.</p><p>Der Plan liest sich wie eine Zeitleiste: feste Termine, Aufgaben in den Lücken, Routinen und etwas nur für dich.</p></div><div class="shot"><div class="phone "><picture><source srcset="/site/de-brief-dark.webp" media="(prefers-color-scheme: dark)"><img src="/site/de-brief.webp" alt="" width="780" height="1688" loading="lazy"></picture></div></div></div>
+<div class="row"><div class="copy"><span class="eyebrow">Neu einplanen</span><h2>Was nicht passt, bekommt einen neuen Tag statt eines roten Zählers</h2><p>Statt einer Liste, die immer länger wird, schlägt Mein Tag für alles Übrige einen konkreten Tag vor: einen leichten Tag, einen Tag, an dem du eh in der Nähe bist, immer vor der Frist.</p><p>Tipp auf Ja oder ändere im Chat einen Punkt, fertig.</p></div><div class="shot"><div class="phone "><picture><source srcset="/site/de-resched-dark.webp" media="(prefers-color-scheme: dark)"><img src="/site/de-resched.webp" alt="" width="780" height="1688" loading="lazy"></picture></div></div></div>
+<div class="row flip"><div class="copy"><span class="eyebrow">Übersicht</span><h2>Alles auf einen Blick</h2><p>Termine, Aufgaben und Routinen von heute in einer Liste, darunter die nächsten Termine. Abhaken, verschieben oder in einer Sekunde eine Aufgabe anlegen.</p></div><div class="shot"><div class="phone "><picture><source srcset="/site/de-today-dark.webp" media="(prefers-color-scheme: dark)"><img src="/site/de-today.webp" alt="" width="780" height="1688" loading="lazy"></picture></div></div></div>
+
+      <header id="features" style="margin-bottom:40px"><span class="eyebrow">Außerdem dabei</span><h2>Gemacht für den Alltag</h2></header>
+      <div class="grid"><div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></div><h3>Kalender, die du schon nutzt</h3><p>Google Kalender und Aufgaben, iCloud und andere CalDAV-Kalender und jeder Kalender, den du als .ics-Link abonnieren kannst.</p></div><div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg></div><h3>Sanfte Erinnerungen</h3><p>Erinnerungen zur richtigen Zeit, ein Check-in am Abend und ein Wochenausblick. Auf dem Startbildschirm mit Push-Benachrichtigungen.</p></div><div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></svg></div><h3>Routinen und Geburtstage</h3><p>Pflanzen, Tiere, Rechnungen und Bettwäsche kommen von selbst wieder. Geburtstage früh genug, um ein Geschenk zu schicken.</p></div><div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div><h3>Wetter und Warnungen</h3><p>Wetter für alle deine Orte, ein praktischer Tipp für den Tag und offizielle Warnungen von Wetterdiensten wie IPMA und DWD.</p></div><div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c0-6 0-9 6-13-1 6-3 9-6 9M12 21c0-4-1-7-6-9 0 4 2 7 6 7"/></svg></div><h3>Ziele und Hobbys</h3><p>Yoga, Surfen, die Kursidee: Mein Tag merkt, was zu kurz kommt, und schlägt einen guten Moment vor.</p></div><div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></div><h3>Hell, dunkel und deine Sprache</h3><p>Richtet sich nach deinem Gerät oder deiner Wahl, in sechs Sprachen.</p></div></div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap juggle">
+      <div class="copy"><span class="eyebrow">Gemacht für Köpfe, die jonglieren</span><h2>Kennst du das?</h2><ul><li>Im Kopf sind den ganzen Tag zehn Tabs offen.</li><li>Du planst acht Dinge für einen Tag, in den drei passen.</li><li>Die Liste mit Überfälligem wächst nur, und das schlechte Gewissen mit.</li><li>Geburtstage, Rechnungen und die Impfung der Katze stehen auf Zetteln, oder nirgends.</li><li>Du fängst etwas Neues an, bevor das Letzte fertig ist.</li></ul><p class="answer">Mein Tag will dich nicht reparieren. Es nimmt dir das Merken und Jonglieren ab.</p></div>
+      <div class="principles"><div class="fact"><h3>Weniger statt mehr</h3><p>Ein realistischer Tag ist besser als eine perfekte Liste. Ein paar Aufgaben rund um deine Termine, nicht zehn.</p></div><div class="fact"><h3>Kein schlechtes Gewissen</h3><p>Überfällig ist kein Versagen. Dinge bekommen einen neuen Tag, freundlich und ohne Belehrung.</p></div><div class="fact"><h3>Ein Ort</h3><p>Aufgaben, Kalender, Geburtstage, Routinen und Ziele in einem Chat.</p></div><div class="fact"><h3>Deine Worte</h3><p>Keine Formulare, keine Kategorien zum Pflegen. Schreib ihr wie einer Freundin, die zufällig sehr gut organisiert ist.</p></div></div>
+    </div>
+  </section>
+
+  <section class="split" id="privacy">
+    <div class="wrap">
+      <span class="eyebrow">Datenschutz</span>
+      <h2>Deine Daten bleiben bei dir</h2>
+      <div class="two">
+        <div class="panel"><h3>Privat von Grund auf</h3><p>Mein Tag ist Open Source und läuft auf dem eigenen Server der Betreiberin oder des Betreibers. Deine Daten werden nie verkauft oder für Werbung genutzt, und du nutzt deinen eigenen KI-Schlüssel bei Anthropic oder DeepSeek.</p><p>Diese Instanz betreibt {{OPERATOR}} privat für sich und ein paar eingeladene Menschen. Eine öffentliche Registrierung gibt es nicht.</p><p><a href="/datenschutz">Zur Datenschutzerklärung</a></p></div>
+        <div class="panel"><h3>So nutzt Mein Tag deine Google-Daten</h3><p>Ein Google-Konto zu verbinden ist freiwillig. Wenn du es verbindest, fragt Mein Tag nach diesen Berechtigungen und nutzt sie nur für:</p><ul><li><b>Google Kalender (lesen):</b> zeigt deine nächsten Termine und baut aus den heutigen Terminen einen realistischen Tagesplan.</li><li><b>Kalendertermine (bearbeiten):</b> legt einen Termin nur dann an, verschiebt oder löscht ihn, wenn du im Chat ausdrücklich darum bittest.</li><li><b>Google Aufgaben:</b> hält deine Aufgaben in beide Richtungen synchron, mit zwei Listen, die die App anlegt („{{TASKLIST}}“ und „{{TODAYLIST}}“).</li></ul><p class="small">Mein Tag verkauft keine Google-Nutzerdaten, nutzt sie nie für Werbung und nicht, um KI-Modelle zu entwickeln oder zu trainieren. Für deinen Morgenbrief und die Antworten im Chat gehen die nötigen Termine und Aufgaben an den für dein Konto eingestellten KI-Dienst ({{AI}}), nur um diese Antwort für dich zu erstellen. Du kannst Google jederzeit in der App oder unter <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a> trennen.</p><p class="small">Die Nutzung und Weitergabe von Informationen aus Google-APIs durch Mein Tag folgt der <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use).</p></div>
       </div>
     </div>
   </section>
 
-  <h2>Kommt dir das bekannt vor?</h2>
-  <ul class="familiar">
-    <li>Im Kopf sind den ganzen Tag zehn Tabs offen.</li>
-    <li>Du planst acht Dinge für einen Tag, in den drei passen.</li>
-    <li>Die Liste mit Überfälligem wird nur länger, das schlechte Gewissen auch.</li>
-    <li>Geburtstage, Rechnungen und die Impfung der Katze stehen auf Zetteln, oder nirgends.</li>
-    <li>Du fängst etwas Neues an, bevor das Letzte fertig ist.</li>
-  </ul>
-  <p class="answer">Mein Tag will dich nicht reparieren. Es nimmt dir das Merken und das Jonglieren ab.</p>
-
-  <h2>So funktioniert es</h2>
-  <ol class="steps">
-    <li>
-      <h3>Alles in den Chat kippen</h3>
-      <p>Schreib es, wie es kommt, mit Tippfehlern und allem. Mein Tag sortiert es in Termine, Aufgaben, Routinen und Geburtstage und zeigt dir, was es gespeichert hat.</p>
-      <div class="snip" aria-label="Beispiel">
-        <div class="bubble">zahnarzt fr 10, mama geb 2. mai braucht geschenk, katzenfutter reicht 3 wochen</div>
-        <div class="done"><span>Termin: Zahnarzt, Freitag 10:00</span><span>Person: Mama, Geburtstag 2. Mai, Geschenk 7 Tage vorher besorgen</span><span>Wiederkehrend: Katzenfutter alle 3 Wochen</span></div>
+  <section class="split" id="faq">
+    <div class="wrap">
+      <span class="eyebrow">Gut zu wissen</span>
+      <h2>Fragen und Antworten</h2>
+      <div class="two">
+        <div class="panel"><h3>Fragen</h3><details><summary>Ist das eine medizinische App für ADHS?</summary><p>Nein. Mein Tag ist ein Planungswerkzeug. Es stellt keine Diagnosen, behandelt nichts und ersetzt keine professionelle Unterstützung. Viele Menschen mit ADHS finden es hilfreich, weil es das Merken übernimmt und die Tage realistisch hält.</p></details><details><summary>Was kostet es?</summary><p>Die App selbst ist kostenlos. Die KI läuft über deinen eigenen Schlüssel bei Anthropic oder DeepSeek, die dir direkt berechnen, was du nutzt. Die App zeigt eine Schätzung der Kosten im laufenden Monat.</p></details><details><summary>Wie bekomme ich Zugang?</summary><p>Frag über das <a href="/support?topic=invite&amp;lang=de">Kontaktformular</a> nach einer Einladung oder betreib deine eigene Kopie von <a href="https://github.com/anf0081/mein-tag" rel="noopener">GitHub</a>.</p></details><details><summary>Funktioniert es auf dem Handy?</summary><p>Ja. Öffne es im Browser und leg es auf den Startbildschirm. Es läuft auf Android und iPhone, mit Benachrichtigungen.</p></details></div>
+        <div class="panel"><h3>Zulässige Nutzung</h3><p>Mein Tag ist ein textbasiertes Werkzeug, ausschließlich für die persönliche Tagesplanung. Es erzeugt keine Bilder und darf nicht genutzt werden (und wird nicht genutzt), um KI-generierte nicht einvernehmliche intime Bilder (NCII) oder andere sexuelle, täuschende oder schädliche Inhalte zu erstellen.</p><p>Google-APIs und Google-Nutzerdaten werden ausschließlich für die oben beschriebenen Kalender- und Aufgabenfunktionen genutzt. Siehe die <a href="/terms">Nutzungsbedingungen (Englisch)</a>.</p></div>
       </div>
-    </li>
-    <li>
-      <h3>Jeden Morgen ein Plan, der passt</h3>
-      <p>Eine kurze Einleitung, das Wetter, deine Termine und nur so viele Aufgaben, wie realistisch dazwischen passen. Ausgewählt nach Frist, Priorität und danach, wo du sowieso bist.</p>
-    </li>
-    <li>
-      <h3>Was nicht passt, bekommt einen neuen Tag statt eines roten Punkts</h3>
-      <p>Statt einer Liste, die immer länger wird, schlägt Mein Tag für alles Übrige einen konkreten neuen Tag vor. Du sagst ja oder änderst einen Punkt, fertig.</p>
-      <div class="snip" aria-label="Beispiel">
-        <div class="resched"><p>Heute ist voll genug. Ich würde das hier verschieben:</p>
-          <ul><li>Regal reparieren → Samstag (freier Nachmittag)</li><li>Steuerunterlagen → Dienstag (leichter Tag, vor der Frist)</li></ul>
-          <p class="ask">Soll ich das so eintragen?</p></div>
-      </div>
-    </li>
-    <li>
-      <h3>Sanfte Erinnerungen im richtigen Moment</h3>
-      <p>Erinnerungen zu einer festen Uhrzeit, Geburtstage früh genug für ein Geschenk, Routinen wie Pflanzen und Haustiere, amtliche Unwetterwarnungen und eine Nachfrage, wenn du eine Fokuszeit startest.</p>
-    </li>
-  </ol>
+    </div>
+  </section>
 
-  <h2>Gemacht für Köpfe, die jonglieren</h2>
-  <div class="principles">
-    <div><h3>Weniger statt mehr</h3><p>Ein realistischer Tag schlägt eine perfekte Liste. Mein Tag plant 1–3 Aufgaben um deine Termine herum, nicht zehn.</p></div>
-    <div><h3>Kein schlechtes Gewissen</h3><p>Überfällig ist kein Versagen. Aufgaben bekommen einen neuen Tag, freundlich und ohne Belehrung.</p></div>
-    <div><h3>Ein Ort für alles</h3><p>Aufgaben, Kalender, Geburtstage, Routinen und Ziele in einem Chat. Nichts muss mehr auf einem Zettel stehen.</p></div>
-    <div><h3>Deine Worte</h3><p>Keine Formulare, keine Kategorien zum Pflegen. Sprich mit ihr wie mit einer Freundin, die zufällig sehr gut organisiert ist.</p></div>
-  </div>
-
-  <h2>Passt zu dem, was du schon nutzt</h2>
-  <p>Google Kalender und Google Aufgaben, iCloud und andere CalDAV-Kalender sowie jeder Kalender, den du als .ics-Link abonnieren kannst. Auf dem Handy legst du die App auf den Startbildschirm und bekommst Benachrichtigungen. Auf Deutsch, Englisch und Portugiesisch.</p>
-
-  <h2>Datenschutz von Anfang an</h2>
-  <p>Mein Tag ist Open Source und läuft auf dem eigenen Server der Betreiberin bzw. des Betreibers. Deine Daten werden nie verkauft oder für Werbung genutzt. Du nutzt deinen eigenen KI-Schlüssel und behältst so auch die Kosten im Blick. Diese Instanz betreibt {{OPERATOR}} privat für sich und ein paar eingeladene Menschen; eine öffentliche Registrierung gibt es nicht.</p>
-
-  <h2>Wie Mein Tag Google-Daten nutzt</h2>
-  <p>Google zu verbinden ist freiwillig. Wenn du es tust, fragt Mein Tag nach diesen Berechtigungen und nutzt sie nur dafür:</p>
-  <table>
-    <tr><th>Google Kalender (lesen)</th><td>Zeigt deine kommenden Termine in der App und nutzt die Termine von heute für einen realistischen Tagesplan im Morgenbrief.</td></tr>
-    <tr><th>Google Kalender-Termine (bearbeiten)</th><td>Legt einen Termin an, verschiebt oder löscht ihn nur, wenn du das im Chat ausdrücklich möchtest.</td></tr>
-    <tr><th>Google Aufgaben</th><td>Gleicht deine Aufgaben in beide Richtungen mit zwei Listen ab, die die App anlegt („{{TASKLIST}}“ und „{{TODAYLIST}}“), damit du sie auch in Google Aufgaben und im Widget siehst.</td></tr>
-  </table>
-  <p>Mein Tag verkauft Google-Daten nie, nutzt sie nicht für Werbung und nicht zum Entwickeln oder Trainieren von KI-Modellen. Für Morgenbrief und Antworten im Chat gehen die nötigen Termine und Aufgaben an den eingestellten KI-Anbieter ({{AI}}), nur um diese Antwort für dich zu erzeugen. Du kannst Google jederzeit in der App oder unter <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a> trennen. Alle Details in der <a href="/datenschutz">Datenschutzerklärung</a>.</p>
-
-  <h2>Erlaubte Nutzung</h2>
-  <p>Mein Tag ist ein textbasiertes Werkzeug nur für die persönliche Tagesplanung. Es erzeugt keine Bilder und darf nicht genutzt werden (und wird nicht genutzt), um KI-erzeugte intime Bilder ohne Einwilligung (NCII) oder andere sexuelle, täuschende oder schädliche Inhalte zu erstellen. Google-Schnittstellen und Google-Daten werden ausschließlich für die oben beschriebenen Kalender- und Aufgabenfunktionen genutzt. Siehe <a href="/terms">Nutzungsbedingungen</a> (Englisch).</p>
-  <p class="muted">Die Nutzung und Weitergabe von Informationen aus Google-APIs durch Mein Tag hält sich an die <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use).</p>
-
-  <h2>Fragen</h2>
-  <details><summary>Ist das eine medizinische App für ADHS?</summary><p>Nein. Mein Tag ist ein Planungswerkzeug. Es stellt keine Diagnosen, behandelt nichts und ersetzt keine professionelle Unterstützung. Viele Menschen mit ADHS finden es hilfreich, weil es das Merken übernimmt und Tage realistisch hält.</p></details>
-  <details><summary>Was kostet es?</summary><p>Die App selbst ist kostenlos. Die KI läuft über deinen eigenen Schlüssel bei Anthropic oder DeepSeek, die direkt nach Verbrauch abrechnen. Die App zeigt dir eine Schätzung der Kosten im laufenden Monat.</p></details>
-  <details><summary>Wie komme ich rein?</summary><p>Frag über das <a href="/support?topic=invite&amp;lang=de">Kontaktformular</a> nach einer Einladung oder betreib deine eigene Kopie von <a href="https://github.com/anf0081/mein-tag" rel="noopener">GitHub</a>.</p></details>
-  <details><summary>Funktioniert es auf meinem Handy?</summary><p>Ja. Im Browser öffnen und zum Startbildschirm hinzufügen. Das geht auf Android und iPhone, mit Benachrichtigungen.</p></details>
-
-  <footer>
-    Mein Tag · betrieben von {{OPERATOR}}{{CONTACT}}
-    <nav><a href="/ueber">Über Mein Tag</a><a href="/support?lang=de">Support</a><a href="/datenschutz">Datenschutz</a><a href="/privacy">Privacy Policy (English)</a><a href="/terms">Terms of Use (English)</a><a href="https://github.com/anf0081/mein-tag" rel="noopener">Quellcode</a><a href="/">Anmelden</a></nav>
-  </footer>
+  <section class="about" id="about">
+    <div class="wrap box">
+      <div><span class="eyebrow">Über mich</span><h2>Apps, die ich selbst benutze</h2>
+        <div class="sig"><img src="/icon-192.png?v=2" alt="" width="56" height="56"><div><b>Annika Friese</b><span>Freiberufliche Entwicklerin auf Madeira</span></div></div></div>
+      <div class="copy"><p>Ich bin Annika, freiberufliche Entwicklerin und alleinerziehende Mutter auf Madeira.</p><p>Ich habe ADHS, und mein Alltag ist ein ständiges Jonglieren zwischen meiner Tochter, unseren Tieren, dem Garten, dem Haushalt und der Arbeit. Mein Tag ist die Assistenz, die ich mir genau dafür gebaut habe: ein Ort, an dem ich alles ablade, und jeden Morgen ein ruhiger Plan.</p><p>Es will niemanden reparieren. Es übernimmt das Merken und hält den Tag realistisch. Ich teile es, weil es vielleicht auch dir hilft.</p><p>Wenn du selbstständig bist, schau dir auch meine andere App <a href="https://liltracky.annikafriese.de">LilTracky</a> für Zeiterfassung und Rechnungen an. Und wenn dir etwas fehlt oder etwas nicht klappt, schreib mir über das <a href="/support?lang=de">Support-Formular</a>. Ich lese jede Nachricht selbst.</p></div>
+    </div>
+  </section>
 </main>
+{{FOOTER}}
+<script>
+// Elemente blenden beim Scrollen nacheinander ein (wie auf liltracky.annikafriese.de). Ohne Bewegung, wenn das System weniger Bewegung wünscht.
+(function () {
+  if (!('IntersectionObserver' in window)) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const groups = [
+    ['.hero .eyebrow,.hero h1,.hero .lead,.hero .btns,.hero .aside', ''],
+    ['.stage .bars.l', 'slide-l'], ['.stage .bars.r', 'slide-r'],
+    ['.stage .phone', 'zoom'],
+    ['.facts .fact', ''],
+    ['.features>.wrap>header,.split .eyebrow,.split h2,.juggle .copy,.about .box>div:first-child', ''],
+    ['.row .copy', ''], ['.row .shot', 'zoom'],
+    ['.grid .card', ''], ['.principles .fact', ''], ['.panel', ''], ['.about .copy p', '']
+  ];
+  const io = new IntersectionObserver((es) => { es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); },
+    { rootMargin: '0px 0px -8% 0px', threshold: .12 });
+  groups.forEach(([sel, extra]) => {
+    const seen = new Map();
+    document.querySelectorAll(sel).forEach((el) => {
+      const i = seen.get(el.parentNode) || 0; seen.set(el.parentNode, i + 1);
+      el.classList.add('rv'); if (extra) el.classList.add(extra);
+      el.style.setProperty('--d', (Math.min(i, 6) * 0.09 + (el.closest('.stage') ? 0.35 : 0)) + 's');
+      io.observe(el);
+    });
+  });
+})();
+</script>
 </body>
 </html>

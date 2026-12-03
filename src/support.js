@@ -11,7 +11,7 @@ export const SUPPORT_T = {
     name: 'Your name', email: 'Your e-mail', message: 'Your message', placeholder: 'What happened, what did you expect? Screenshots can follow by e-mail.',
     privacy_note: 'Your message and e-mail address are only used to answer you. See the privacy policy.',
     send: 'Send', sending: 'Sending …', ok: 'Thank you! Your message has arrived. You will get an answer by e-mail.', err: 'That did not work. Please try again later.',
-    need: 'Please enter your e-mail and a message.', who: 'Signed in as', run_by: 'run by', about: 'About', privacy: 'Privacy Policy', open_app: 'Open the app',
+    need: 'Please enter your e-mail and a message.', who: 'Signed in as', run_by: 'run by', about: 'About', privacy: 'Privacy Policy', open_app: 'Open the app', eyebrow: 'Support',
   },
   de: {
     title: 'Hilfe & Support', lead: 'Eine Frage, ein Problem, eine Idee oder du möchtest eine Einladung? Schreib mir. Ich lese jede Nachricht persönlich.',
@@ -19,7 +19,7 @@ export const SUPPORT_T = {
     name: 'Dein Name', email: 'Deine E-Mail', message: 'Deine Nachricht', placeholder: 'Was ist passiert, was hast du erwartet? Screenshots kannst du per Mail nachschicken.',
     privacy_note: 'Nachricht und E-Mail-Adresse werden nur genutzt, um dir zu antworten. Mehr in der Datenschutzerklärung.',
     send: 'Senden', sending: 'Wird gesendet …', ok: 'Danke! Deine Nachricht ist angekommen. Du bekommst eine Antwort per E-Mail.', err: 'Das hat nicht geklappt. Bitte später nochmal versuchen.',
-    need: 'Bitte E-Mail und Nachricht eintragen.', who: 'Angemeldet als', run_by: 'betrieben von', about: 'Über Mein Tag', privacy: 'Datenschutz', open_app: 'Zur App',
+    need: 'Bitte E-Mail und Nachricht eintragen.', who: 'Angemeldet als', run_by: 'betrieben von', about: 'Über Mein Tag', privacy: 'Datenschutz', open_app: 'Zur App', eyebrow: 'Hilfe',
   },
   pt: {
     title: 'Ajuda e suporte', lead: 'Uma pergunta, um problema, uma ideia ou gostavas de um convite? Escreve-me. Leio cada mensagem pessoalmente.',
@@ -27,7 +27,7 @@ export const SUPPORT_T = {
     name: 'O teu nome', email: 'O teu e-mail', message: 'A tua mensagem', placeholder: 'O que aconteceu, o que esperavas? Podes enviar capturas de ecrã por e-mail.',
     privacy_note: 'A mensagem e o e-mail só são usados para te responder. Vê a política de privacidade.',
     send: 'Enviar', sending: 'A enviar …', ok: 'Obrigada! A tua mensagem chegou. Vais receber uma resposta por e-mail.', err: 'Não funcionou. Tenta mais tarde.',
-    need: 'Indica o teu e-mail e uma mensagem.', who: 'Sessão iniciada como', run_by: 'gerido por', about: 'Sobre', privacy: 'Privacidade', open_app: 'Abrir a app',
+    need: 'Indica o teu e-mail e uma mensagem.', who: 'Sessão iniciada como', run_by: 'gerido por', about: 'Sobre', privacy: 'Privacidade', open_app: 'Abrir a app', eyebrow: 'Ajuda',
   },
 };
 const ERR = {

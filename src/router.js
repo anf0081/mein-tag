@@ -2,6 +2,7 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { limiter, MIN_PASSWORD } from './accounts.js';
+import { pageLang } from './support.js';
 
 export function createRouter({ env, owner, accounts, sessions, instances, startGuest, stopGuest, oauth, support }) {
   const loginIp = limiter(8, 10 * 60_000);       // Fehlversuche je IP
@@ -101,6 +102,10 @@ export function createRouter({ env, owner, accounts, sessions, instances, startG
         if (w && t.length === w.length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(w))) return inst.handle(req, res, url, { authed: false });
       }
       return json(res, 401, { error: 'unauthorized' });
+    }
+    // Startseite: ohne Anmeldung die Website (Einladungs- und Passwort-Links öffnen weiter die App), angemeldet die App
+    if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html') && !sid && !url.searchParams.has('invite')) {
+      return owner.handle(req, res, new URL(`${pageLang(req, url) === 'de' ? '/ueber' : '/about'}${url.search}`, url));
     }
     if (!url.pathname.startsWith('/api/')) return owner.handle(req, res, url); // Dateien der App, Datenschutz
     if (!sid) return json(res, 401, { error: 'unauthorized' });

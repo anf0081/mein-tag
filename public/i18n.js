@@ -1,8 +1,14 @@
 // Oberflächensprache: Die App ist auf Deutsch geschrieben; dieses Modul übersetzt die angezeigten Texte
 // automatisch ins Englische oder Portugiesische (Wörterbuch + Muster). Inhalte (Chat, eigene Aufgaben) bleiben unverändert.
 import { DICT, RULES } from './i18n-dict.js';
+import { MORE, MORE_RULES } from './i18n-more.js';
 
-const LOCALES = { de: 'de-DE', en: 'en-GB', pt: 'pt-PT' };
+// Spanisch, Französisch, Italienisch aus i18n-more.js; was dort fehlt, kommt auf Englisch
+const IDX = { es: 0, fr: 1, it: 2 };
+for (const [l, i] of Object.entries(IDX)) DICT[l] = Object.fromEntries(Object.entries(MORE).map(([de, v]) => [de, v[i]]));
+
+const LOCALES = { de: 'de-DE', en: 'en-GB', pt: 'pt-PT', es: 'es-ES', fr: 'fr-FR', it: 'it-IT' };
+export const UI_LANGUAGES = [['de', 'Deutsch'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['it', 'Italiano'], ['pt', 'Português']];
 let lang = 'en'; // Standard, wenn weder gespeichert noch Browsersprache Deutsch/Portugiesisch
 let saved = null;
 try { saved = typeof localStorage !== 'undefined' ? localStorage.getItem('mt-lang') : null; } catch { /* privat */ }
@@ -18,15 +24,17 @@ export function tr(s) {
   const str = String(s);
   const key = str.trim();
   if (!key) return str;
-  const d = DICT[lang];
+  const d = DICT[lang] || {};
+  const look = (k) => d[k] ?? DICT.en[k]; // fehlende Übersetzung: Englisch statt Deutsch
   const wrap = (t) => str.replace(key, t);
-  if (d[key] !== undefined) return wrap(d[key]);
-  for (const [re, out] of RULES) {
+  if (look(key) !== undefined) return wrap(look(key));
+  for (const [re, out0] of [...(IDX[lang] !== undefined ? MORE_RULES : []), ...RULES]) {
     const m = key.match(re);
-    if (m && out[lang] !== undefined) return wrap(typeof out[lang] === 'function' ? out[lang](...m.slice(1).map((x) => (x === undefined ? x : tr(x)))) : key.replace(re, out[lang]));
+    const out = out0[lang] ?? out0.en;
+    if (m && out !== undefined) return wrap(typeof out === 'function' ? out(...m.slice(1).map((x) => (x === undefined ? x : tr(x)))) : key.replace(re, out));
   }
   const p = key.match(/^([^:]{2,48}): (.+)$/s); // „Gemerkt: …“, „Sprache: …“
-  if (p && d[p[1]] !== undefined) return wrap(`${d[p[1]]}: ${p[2]}`);
+  if (p && look(p[1]) !== undefined) return wrap(`${look(p[1])}: ${p[2]}`);
   return str;
 }
 

@@ -61,7 +61,7 @@ export const TOOL_DEFS = [
     about_me: str('Persönliches über sie als Stichpunkte, eine Zeile pro Punkt (Beruf, was ihr Freude und Kraft gibt, Werte/Praxis, Lieblingsdinge, wobei Unterstützung hilft). Immer den VOLLSTÄNDIGEN aktuellen Text schicken: bisherige Punkte übernehmen und Neues ergänzen.'),
     assistant_name: str('Name, den sie dir (der Assistentin) gibt'),
     assistant_gender: { type: 'string', enum: ['f', 'm', 'd'], description: 'weiblich, männlich oder divers' },
-    language: { type: 'string', enum: ['de', 'en', 'pt'], description: 'Sprache für Chat und Brief' },
+    language: { type: 'string', enum: ['de', 'en', 'es', 'fr', 'it', 'pt'], description: 'Sprache für Chat und Brief' },
     due_notify_enabled: { type: 'boolean', description: 'Hinweise bei fälligen Aufgaben an/aus' }, due_notify_time: str('HH:MM Sammel-Hinweis für heute fällige Aufgaben ohne Uhrzeit'),
     checkin_enabled: { type: 'boolean', description: 'Abend-Check-in an/aus' }, checkin_time: str('HH:MM Abend-Check-in'),
     weekly_enabled: { type: 'boolean', description: 'Wochenplanung an/aus' }, weekly_day: { type: 'integer', description: '0=Sonntag … 6=Samstag' }, weekly_time: str('HH:MM Wochenplanung'),
@@ -242,7 +242,7 @@ const handlers = {
     for (const k of ['checkin_time', 'weekly_time', 'due_notify_time']) if (rest[k] && !/^\d{2}:\d{2}$/.test(rest[k])) throw new Error(`${k} muss HH:MM sein`);
     patch(p, rest, ['birthday', 'due_notify_enabled', 'due_notify_time', 'checkin_enabled', 'checkin_time', 'weekly_enabled', 'weekly_day', 'weekly_time', 'warnings_enabled', 'holidays_auto', 'name', 'assistant_name', 'assistant_gender', 'user_gender', 'language', 'tz', 'brief_time', 'news_topics', 'daily_schedule', 'notes']);
     if (location_name) {
-      const g = await geocode(location_name);
+      const g = await geocode(location_name, state.profile.language || 'en');
       const oldCC = p.location?.country_code || null;
       p.location = { name: g.name, lat: g.lat, lon: g.lon, elevation: g.elevation, country_code: g.country_code, admin1: g.admin1, admin2: g.admin2, admin3: g.admin3 };
       if (!rest.tz && g.tz) p.tz = g.tz; // neue Zeitzone mit dem Ort
@@ -253,12 +253,12 @@ const handlers = {
   },
   async get_weather({ location_name }, { state, tz }) {
     let loc = state.profile.location;
-    if (location_name) { const g = await geocode(location_name); loc = { name: g.name, lat: g.lat, lon: g.lon }; }
+    if (location_name) { const g = await geocode(location_name, state.profile.language || 'en'); loc = { name: g.name, lat: g.lat, lon: g.lon }; }
     if (!loc) throw new Error('Kein Ort bekannt, bitte nachfragen');
     return (await getWeather(loc, tz())).text + ` (Ort: ${loc.name})`;
   },
   async add_weather_place({ location_name, label }, { state }) {
-    const g = await geocode(location_name);
+    const g = await geocode(location_name, state.profile.language || 'en');
     const list = (state.profile.weather_places ||= []);
     const i = list.findIndex((p) => p.name === g.name);
     const place = { name: g.name, lat: g.lat, lon: g.lon, elevation: g.elevation, country_code: g.country_code, admin1: g.admin1, admin2: g.admin2, admin3: g.admin3, label: label || null };
@@ -381,19 +381,55 @@ const ACT = {
     kinds: { ziel: 'Objetivo', routine: 'Rotina', hobby: 'Hobby', kind: 'Filho/a', tier: 'Animal', ort: 'Lugar', projekt: 'Projeto' },
     fields: { name: 'nome', birthday: 'o teu aniversário', about_me: 'sobre ti', assistant_name: 'o meu nome', persona: 'personalidade', assistant_gender: 'o meu género', user_gender: 'o teu género', language: 'idioma', location_name: 'local', tz: 'fuso horário', brief_time: 'hora do resumo', news_topics: 'temas de notícias', daily_schedule: 'rotina diária', notes: 'notas' },
   },
+  es: {
+    todo: 'Tarea', todo_changed: 'Tarea cambiada', done: 'Hecho', reopened: 'Reabierta', todo_deleted: 'Tarea borrada', due: 'vence', today: 'hoy',
+    person: 'Persona', person_removed: 'Persona quitada', birthday: 'cumpleaños', entry: 'Entrada', removed: 'Quitado',
+    recurring: 'Recurrente', every: 'cada', next: 'próxima vez', recurring_removed: 'Tarea recurrente quitada', routine_changed: 'Rutina cambiada',
+    holiday: 'Fiesta', holiday_removed: 'Fiesta quitada', trip: 'Viaje', trip_removed: 'Viaje quitado', profile: 'Perfil',
+    remembered: 'Anotado', progress: 'Progreso', forgotten: 'Olvidado', event: 'Cita', event_changed: 'Cita cambiada', event_deleted: 'Cita borrada',
+    reminder: 'Recordatorio', reminder_deleted: 'Recordatorio borrado', focus: 'Foco', focus_ask: (m) => `te pregunto en ${m} min`, focus_end: 'Foco terminado', focus_done: 'hecho',
+    wplace: 'Lugar del tiempo', wplace_removed: 'Lugar del tiempo quitado', news: 'Noticias', off: 'desactivadas',
+    units: { days: 'días', weeks: 'semanas', months: 'meses', years: 'años' },
+    kinds: { ziel: 'Meta', routine: 'Rutina', hobby: 'Afición', kind: 'Hijo/a', tier: 'Mascota', ort: 'Lugar', projekt: 'Proyecto' },
+    fields: { name: 'nombre', birthday: 'tu cumpleaños', about_me: 'sobre ti', assistant_name: 'mi nombre', persona: 'personalidad', assistant_gender: 'mi género', user_gender: 'tu género', language: 'idioma', location_name: 'ubicación', tz: 'zona horaria', brief_time: 'hora del resumen', news_topics: 'temas de noticias', daily_schedule: 'rutina diaria', notes: 'notas' },
+  },
+  fr: {
+    todo: 'Tâche', todo_changed: 'Tâche modifiée', done: 'Fait', reopened: 'Rouverte', todo_deleted: 'Tâche supprimée', due: 'échéance', today: 'aujourd’hui',
+    person: 'Personne', person_removed: 'Personne retirée', birthday: 'anniversaire', entry: 'Entrée', removed: 'Retiré',
+    recurring: 'Récurrent', every: 'tous les', next: 'prochaine fois', recurring_removed: 'Tâche récurrente retirée', routine_changed: 'Routine modifiée',
+    holiday: 'Fête', holiday_removed: 'Fête retirée', trip: 'Voyage', trip_removed: 'Voyage retiré', profile: 'Profil',
+    remembered: 'Noté', progress: 'Progrès', forgotten: 'Oublié', event: 'Rendez-vous', event_changed: 'Rendez-vous modifié', event_deleted: 'Rendez-vous supprimé',
+    reminder: 'Rappel', reminder_deleted: 'Rappel supprimé', focus: 'Concentration', focus_ask: (m) => `je te demande dans ${m} min`, focus_end: 'Concentration terminée', focus_done: 'fait',
+    wplace: 'Lieu météo', wplace_removed: 'Lieu météo retiré', news: 'Actualités', off: 'désactivées',
+    units: { days: 'jours', weeks: 'semaines', months: 'mois', years: 'ans' },
+    kinds: { ziel: 'Objectif', routine: 'Routine', hobby: 'Loisir', kind: 'Enfant', tier: 'Animal', ort: 'Lieu', projekt: 'Projet' },
+    fields: { name: 'prénom', birthday: 'ton anniversaire', about_me: 'à propos de toi', assistant_name: 'mon prénom', persona: 'personnalité', assistant_gender: 'mon genre', user_gender: 'ton genre', language: 'langue', location_name: 'lieu', tz: 'fuseau horaire', brief_time: 'heure du brief', news_topics: 'thèmes d’actualité', daily_schedule: 'journée type', notes: 'notes' },
+  },
+  it: {
+    todo: 'Attività', todo_changed: 'Attività modificata', done: 'Fatto', reopened: 'Riaperta', todo_deleted: 'Attività eliminata', due: 'scade', today: 'oggi',
+    person: 'Persona', person_removed: 'Persona rimossa', birthday: 'compleanno', entry: 'Voce', removed: 'Rimosso',
+    recurring: 'Ricorrente', every: 'ogni', next: 'prossima volta', recurring_removed: 'Attività ricorrente rimossa', routine_changed: 'Routine modificata',
+    holiday: 'Festa', holiday_removed: 'Festa rimossa', trip: 'Viaggio', trip_removed: 'Viaggio rimosso', profile: 'Profilo',
+    remembered: 'Annotato', progress: 'Progresso', forgotten: 'Dimenticato', event: 'Appuntamento', event_changed: 'Appuntamento modificato', event_deleted: 'Appuntamento eliminato',
+    reminder: 'Promemoria', reminder_deleted: 'Promemoria eliminato', focus: 'Focus', focus_ask: (m) => `ti chiedo tra ${m} min`, focus_end: 'Focus terminato', focus_done: 'fatto',
+    wplace: 'Luogo meteo', wplace_removed: 'Luogo meteo rimosso', news: 'Notizie', off: 'disattivate',
+    units: { days: 'giorni', weeks: 'settimane', months: 'mesi', years: 'anni' },
+    kinds: { ziel: 'Obiettivo', routine: 'Routine', hobby: 'Hobby', kind: 'Figlio/a', tier: 'Animale', ort: 'Luogo', projekt: 'Progetto' },
+    fields: { name: 'nome', birthday: 'il tuo compleanno', about_me: 'su di te', assistant_name: 'il mio nome', persona: 'personalità', assistant_gender: 'il mio genere', user_gender: 'il tuo genere', language: 'lingua', location_name: 'luogo', tz: 'fuso orario', brief_time: 'ora del brief', news_topics: 'temi delle notizie', daily_schedule: 'giornata tipo', notes: 'note' },
+  },
 };
 /** ISO-Datum für die Anzeige: TT.MM.JJJJ (de/pt) bzw. DD/MM/YYYY (en-GB). Teilangaben (MM-DD) bleiben lesbar. */
 function showDate(d, lang) {
   const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (m) return lang === 'en' ? `${m[3]}/${m[2]}/${m[1]}` : `${m[3]}.${m[2]}.${m[1]}`;
+  if (m) return ['en', 'es', 'fr', 'it'].includes(lang) ? `${m[3]}/${m[2]}/${m[1]}` : `${m[3]}.${m[2]}.${m[1]}`;
   const md = String(d || '').match(/^(?:--)?(\d{2})-(\d{2})$/);
-  if (md) return lang === 'en' ? `${md[2]}/${md[1]}` : `${md[2]}.${md[1]}.`;
+  if (md) return ['en', 'es', 'fr', 'it'].includes(lang) ? `${md[2]}/${md[1]}` : `${md[2]}.${md[1]}.`;
   return d || '';
 }
 /** Kurze, ehrliche Beschreibung einer erfolgreichen Änderung (für die Anzeige unter der Antwort). null = nur gelesen. */
 export function describeAction(name, input = {}, out = {}, lang = 'de') {
   const i = input, o = out || {};
-  const t = ACT[lang] || ACT.de;
+  const t = ACT[lang] || ACT.en;
   const D = (d) => showDate(d, lang);
   const kind = (k) => (k ? t.kinds[k] || k.charAt(0).toUpperCase() + k.slice(1) : t.entry);
   switch (name) {

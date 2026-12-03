@@ -52,9 +52,9 @@ export function localWarning(w, lang = 'de') {
 }
 export const describeWarning = (w, tz, lang = 'de') => {
   const x = localWarning(w, lang);
-  const loc = { de: 'de-DE', en: 'en-GB', pt: 'pt-PT' }[lang] || 'de-DE';
+  const loc = { de: 'de-DE', en: 'en-GB', pt: 'pt-PT', es: 'es-ES', fr: 'fr-FR', it: 'it-IT' }[lang] || 'de-DE';
   const f = (iso) => new Date(iso).toLocaleString(loc, { timeZone: tz, weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const W = { de: ['bis', 'ab'], en: ['to', 'from'], pt: ['até', 'a partir de'] }[lang] || ['bis', 'ab'];
+  const W = { de: ['bis', 'ab'], en: ['to', 'from'], pt: ['até', 'a partir de'], es: ['hasta', 'desde'], fr: ['jusqu’à', 'à partir de'], it: ['fino a', 'da'] }[lang] || ['bis', 'ab'];
   return `${x.level}: ${x.type}, ${w.area} (${w.end ? `${f(w.start)} ${W[0]} ${f(w.end)}` : `${W[1]} ${f(w.start)}`})${x.text ? ` – ${x.text}` : ''}${w.source ? ` [${w.source}]` : ''}`;
 };
 

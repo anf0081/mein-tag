@@ -1,5 +1,5 @@
 // Mein Tag – App-Logik (ohne Framework)
-import { getLang, locale, setLang, startI18n, tr, missing } from './i18n.js';
+import { getLang, locale, setLang, startI18n, tr, missing, UI_LANGUAGES } from './i18n.js';
 import { GOOGLE_STEPS, CALDAV_HELP } from './i18n-dict.js';
 window.__i18nMissing = missing;
 const $ = (s, el = document) => el.querySelector(s);
@@ -7,7 +7,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const S = { tab: 'chat', messages: [], today: null, profile: null, pushOn: false, busy: false, name: null, botName: null, avatars: { user: null, assistant: null } };
 
 const ICON = {
-  sun: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  sun: '<svg class="sun-ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/><path d="M19.60 12.00L22.20 12.00M17.37 17.37L19.21 19.21M12.00 19.60L12.00 22.20M6.63 17.37L4.79 19.21M4.40 12.00L1.80 12.00M6.63 6.63L4.79 4.79M12.00 4.40L12.00 1.80M17.37 6.63L19.21 4.79" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>',
   alert: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>',
   gift: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1s6 1 6 1zM12 8c2-4 6-4 6-1s-6 1-6 1z"/></svg>',
   repeat: '<svg class="ico-repeat" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/></svg>',
@@ -50,18 +50,137 @@ function richText(text) {
   return out.join('');
 }
 
-function briefHtml(text) {
-  const lines = text.split('\n');
+// ---------- Morgenbrief als Karte ----------
+// Der Brief kommt als Text in einem festen Format (siehe BRIEF_SYSTEM in src/brief.js). Abschnitte erkennt die App am Symbol in der Überschrift,
+// ältere Briefe ohne Symbol an typischen Wörtern. Was nicht ins Schema passt, wird einfach als Text gezeigt.
+const SEC_ICON = { '🌦': 'weather', '🗓': 'plan', '🔁': 'resched', '🌱': 'goals', '📌': 'remember', '🔭': 'outlook', '📰': 'news', '➕': 'extra' };
+const SEC_WORDS = [
+  ['weather', /wetter|weather|tempo|clima|météo|meteo/i], ['plan', /tagesplan|day ?plan|plan del día|plano do dia|programme|piano|termine|heute zu tun/i],
+  ['resched', /neu einplanen|reschedul|reagendar|replanifier|riprogramm|replanear/i], ['goals', /ziele|goals|objetivos|objectifs|obiettivi|metas/i],
+  ['remember', /nicht vergessen|forget|esquecer|olvides|oublie|dimenticare/i], ['outlook', /vorausschau|look ?ahead|outlook|antevisão|próxim|à venir|prossim/i],
+  ['news', /nachrichten|news|notícias|noticias|actualités|notizie/i], ['extra', /außerdem|also today|também hoje|también hoy|aussi aujourd|anche oggi/i],
+];
+const SVG = (d, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const SEC_SVG = {
+  plan: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+  resched: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/>',
+  goals: '<path d="M12 21c0-6 0-9 6-13-1 6-3 9-6 9M12 21c0-4-1-7-6-9 0 4 2 7 6 7"/>',
+  remember: '<path d="M9 4h6l-1 6 4 4H6l4-4z"/><path d="M12 14v7"/>',
+  outlook: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/>',
+  news: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/>',
+  extra: '<path d="M12 5v14M5 12h14"/>',
+};
+const WX = {
+  sun: '<circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/><path d="M19.60 12.00L22.20 12.00M17.37 17.37L19.21 19.21M12.00 19.60L12.00 22.20M6.63 17.37L4.79 19.21M4.40 12.00L1.80 12.00M6.63 6.63L4.79 4.79M12.00 4.40L12.00 1.80M17.37 6.63L19.21 4.79" stroke-width="2.4"/>',
+  part: '<path d="M8 3v1.5M3.5 8H2M4.6 4.6l1 1M13.4 4.6l-1 1"/><path d="M5.3 11a4 4 0 0 1 7.3-3.5"/><path d="M8 20h9a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.4 1.6A3.2 3.2 0 0 0 8 20z"/>',
+  cloud: '<path d="M7 19h10a4.5 4.5 0 0 0 0-9 6 6 0 0 0-11.5 2A3.5 3.5 0 0 0 7 19z"/>',
+  fog: '<path d="M4 9h16M3 13h18M5 17h14"/>',
+  rain: '<path d="M7 15h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.6A3.2 3.2 0 0 0 7 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
+  snow: '<path d="M7 14h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.6A3.2 3.2 0 0 0 7 14z"/><path d="M8 18h.01M12 20h.01M16 18h.01M10 22h.01M14 22h.01"/>',
+  storm: '<path d="M7 14h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.6A3.2 3.2 0 0 0 7 14z"/><path d="M12 15l-2 4h4l-2 4"/>',
+};
+const wxKind = (c) => (c == null ? 'part' : c <= 1 ? 'sun' : c === 2 ? 'part' : c === 3 ? 'cloud' : c <= 48 ? 'fog' : c >= 95 ? 'storm' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : 'rain');
+const wxIcon = (c, s = 26) => SVG(WX[wxKind(c)], s);
+const strip = (s) => String(s).replace(/\*/g, '').trim();
+const listItems = (lines) => lines.filter((l) => l.trim()).map((l) => { const m = l.match(/^\s*[-•]\s+(.*)$/); return m ? { li: true, t: m[1].trim() } : { li: false, t: l.trim() }; });
+
+function splitBrief(text) {
+  const lines = String(text).split('\n');
   const first = lines.findIndex((l) => l.trim());
-  const title = (lines[first] || 'Guten Morgen').replace(/\*/g, '').trim();
-  let html = '', cur = [];
-  const flush = () => { if (cur.length) html += `<div class="nt" data-no-i18n>${richText(cur.join('\n'))}</div>`; cur = []; };
+  const head = lines[first] || '';
+  const hm = head.match(/^\s*\*([^*]+)\*\s*(.*)$/);
+  const title = hm ? hm[1].trim() : strip(head) || 'Guten Morgen';
+  const sub = hm ? hm[2].replace(/^[\p{Extended_Pictographic}️\s]+/u, '').trim() : '';
+  const intro = []; const secs = []; let cur = null;
   for (const line of lines.slice(first + 1)) {
-    const m = line.match(/^\s*\*([^*]{2,40})\*\s*(?:[–—-]\s*)?(.*)$/);
-    if (m) { flush(); html += `<h3 data-no-i18n>${esc(m[1])}</h3>`; if (m[2]) cur.push(m[2]); } else cur.push(line);
+    const em = line.match(/^\s*\*\s*(🌦|🗓|🔁|🌱|📌|🔭|📰|➕)️?\s*([^*]+?)\s*\*\s*$/u);
+    const old = !em && line.match(/^\s*\*([^*]{2,40})\*\s*(?:[–—-]\s*)?(.*)$/);
+    if (em) { cur = { type: SEC_ICON[em[1]], title: em[2], lines: [] }; secs.push(cur); continue; }
+    if (old) { cur = { type: (SEC_WORDS.find(([, re]) => re.test(old[1])) || ['other'])[0], title: old[1].trim(), lines: old[2] ? [old[2]] : [] }; secs.push(cur); continue; }
+    (cur ? cur.lines : intro).push(line);
   }
-  flush();
-  return `<div class="brief-head">${avatarHtml('assistant', 40)}<div><h2 data-no-i18n>${esc(title)}</h2><p class="body-m muted">Dein Tagesplan${S.botName ? ` von ${esc(S.botName)}` : ''}</p></div></div>${html}`;
+  return { title, sub, intro: intro.join('\n').trim(), secs };
+}
+
+const PLAN_RE = /^(?:(\d{1,2}[:.]\d{2})(?:\s*[–—-]\s*(\d{1,2}[:.]\d{2}))?\s+)?(📅|☐|↻|✦)?️?\s*(⚠️|⚠)?️?\s*(.+)$/u;
+function planRows(lines) {
+  return listItems(lines).map(({ t }) => {
+    const m = t.match(PLAN_RE); if (!m) return { kind: 'text', title: t };
+    let [, start, end, mark, warn, rest] = m;
+    if (!warn && /^(⚠️|⚠)️?\s*/u.test(rest)) { warn = '⚠'; rest = rest.replace(/^(⚠️|⚠)️?\s*/u, ''); }
+    if (!mark && /^↻\s*/.test(rest)) { mark = '↻'; rest = rest.replace(/^↻\s*/, ''); }
+    let note = ''; let place = '';
+    const dot = rest.split(/\s+·\s+/); rest = dot.shift(); note = dot.join(' · ');
+    const at = rest.split(/\s+@\s+/); rest = at.shift(); place = at.join(' @ ');
+    if (!place) { const pm = rest.match(/^(.*\S)\s+\(([^()]+)\)$/); if (pm && (mark === '📅' || (!mark && end))) { rest = pm[1]; place = pm[2]; } }
+    const kind = mark === '📅' ? 'event' : mark === '↻' ? 'routine' : mark === '✦' ? 'goal' : mark === '☐' ? 'task' : end ? 'event' : 'task';
+    return { kind, start: start?.replace('.', ':'), end: end?.replace('.', ':'), warn: !!warn, title: rest.trim(), place, note };
+  });
+}
+const toMin = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
+
+function planHtml(rows, isToday) {
+  const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  let nowIdx = -1;
+  if (isToday) rows.forEach((r, i) => { const nx = rows[i + 1]?.start; if (r.start && toMin(r.start) <= nowMin && (r.end ? toMin(r.end) > nowMin : !nx || toMin(nx) > nowMin)) nowIdx = i; });
+  return `<ol class="tl">${rows.map((r, i) => {
+    if (r.kind === 'text') return `<li class="tl-row text"><span class="tl-time"></span><span class="tl-node"></span><div class="tl-body"><p class="tl-title">${inline(r.title)}</p></div></li>`;
+    const glyph = r.kind === 'routine' ? '↻' : r.kind === 'goal' ? '✦' : '';
+    const meta = [r.place && `<span class="tl-place">${SVG('<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>', 13)}${esc(r.place)}</span>`, r.note && `<span>${inline(r.note)}</span>`].filter(Boolean).join('');
+    return `<li class="tl-row ${r.kind}${r.warn ? ' od' : ''}${i === nowIdx ? ' now' : ''}">
+      <span class="tl-time">${r.start ? `<b>${esc(r.start)}</b>${r.end ? `<small>${esc(r.end)}</small>` : ''}` : `<small>${SVG(WX.sun, 14)}</small>`}</span>
+      <span class="tl-node">${glyph}</span>
+      <div class="tl-body"><p class="tl-title">${r.warn ? `<span class="tl-flag">${ICON.alert}</span>` : ''}${inline(r.title)}${i === nowIdx ? ` <span class="tl-now">${tr('Jetzt')}</span>` : ''}</p>${meta ? `<p class="tl-meta">${meta}</p>` : ''}</div></li>`;
+  }).join('')}</ol>`;
+}
+
+function weatherHtml(sec, meta) {
+  const items = listItems(sec.lines);
+  const warn = items.filter((x) => !x.li && /^⚠/u.test(x.t)).map((x) => x.t.replace(/^⚠️?\s*/u, ''));
+  const main = items.filter((x) => !x.li && !/^⚠/u.test(x.t)).map((x) => x.t).join(' ');
+  const places = items.filter((x) => x.li);
+  const w = meta?.weather;
+  const findPlace = (t) => (meta?.places || []).find((p) => p.label && t.toLowerCase().startsWith(String(p.label).toLowerCase()));
+  return `${warn.map((t) => `<p class="wx-warn">${ICON.alert}<span>${inline(t)}</span></p>`).join('')}
+    <div class="wx">${w ? `<span class="wx-ic">${wxIcon(w.code)}</span><span class="wx-t"><b>${esc(w.tmax)}°</b><small>${esc(w.tmin)}°</small></span>` : `<span class="wx-ic">${wxIcon(null)}</span>`}<p>${inline(main)}</p></div>
+    ${places.length ? `<ul class="wx-more">${places.map((p) => { const pl = findPlace(p.t); return `<li>${pl ? `<span class="wx-mini">${wxIcon(pl.code, 16)}${esc(pl.tmin)}–${esc(pl.tmax)}°</span>` : ''}<span>${inline(p.t)}</span></li>`; }).join('')}</ul>` : ''}`;
+}
+
+function reschedHtml(sec, ask) {
+  const items = listItems(sec.lines);
+  const lead = items.filter((x) => !x.li); const rows = items.filter((x) => x.li);
+  const q = lead.length > 1 || (lead.length === 1 && /\?\s*$/.test(lead[0].t)) ? lead.pop() : null;
+  return `${lead.map((x) => `<p class="muted-p">${inline(x.t)}</p>`).join('')}
+    <ul class="rs">${rows.map(({ t }) => {
+      const m = t.match(/^(.+?)\s*(?:→|->)\s*(.+?)(?:\s+·\s+(.+)|\s+\((.+)\))?$/);
+      if (!m) return `<li><span class="rs-t">${inline(t)}</span></li>`;
+      return `<li><span class="rs-t">${inline(m[1])}</span><span class="rs-day">${SVG('<path d="M5 12h14M13 6l6 6-6 6"/>', 14)}${inline(m[2])}</span>${m[3] || m[4] ? `<span class="rs-why">${inline(m[3] || m[4])}</span>` : ''}</li>`;
+    }).join('')}</ul>
+    ${q ? `<div class="rs-ask"><p>${inline(q.t)}</p>${ask ? `<div class="rs-btns"><button class="btn filled small" data-send="Ja, trag es so ein.">${tr('Ja, so eintragen')}</button><button class="btn outlined small" data-action="brief-change">${tr('Etwas ändern')}</button></div>` : ''}</div>` : ''}`;
+}
+
+function newsHtml(sec) {
+  return `<ul class="news">${listItems(sec.lines).map(({ t }) => {
+    const m = t.match(/^([^:]{2,32}):\s*(.+?)(?:\s*\(([^()]{2,40})\))?\s*$/);
+    return m ? `<li><span class="news-cat">${esc(m[1])}</span><span>${inline(m[2])}${m[3] ? ` <span class="news-src">${esc(m[3])}</span>` : ''}</span></li>` : `<li><span>${inline(t)}</span></li>`;
+  }).join('')}</ul>`;
+}
+
+function briefHtml(m, { latest = false, answered = false } = {}) {
+  const b = splitBrief(m.text);
+  const isToday = m.meta?.date ? m.meta.date === new Date().toLocaleDateString('sv-SE') : new Date(m.ts).toDateString() === new Date().toDateString();
+  const body = b.secs.map((s) => {
+    const head = s.type === 'weather' ? '' : `<h3 class="bs-h">${SEC_SVG[s.type] ? SVG(SEC_SVG[s.type], 16) : ''}<span>${esc(s.title)}</span></h3>`;
+    let inner;
+    if (s.type === 'weather') inner = weatherHtml(s, m.meta);
+    else if (s.type === 'plan') inner = planHtml(planRows(s.lines), isToday);
+    else if (s.type === 'resched') inner = reschedHtml(s, latest && !answered);
+    else if (s.type === 'news') inner = newsHtml(s);
+    else inner = `<div class="bs-text">${richText(s.lines.join('\n').trim())}</div>`;
+    return `<section class="bs bs-${s.type}">${head}${inner}</section>`;
+  }).join('');
+  return `<div class="brief-head">${avatarHtml('assistant', 48)}<div><h2>${esc(b.title)}</h2>${b.sub ? `<p class="brief-date">${esc(b.sub)}</p>` : ''}</div></div>
+    ${b.intro ? `<div class="brief-intro">${richText(b.intro)}</div>` : ''}${body}`;
 }
 
 const dayKey = (ts) => new Date(ts).toDateString();
@@ -176,7 +295,7 @@ $('#signup-form').addEventListener('submit', async (e) => {
   if ($('#su-pass').value !== $('#su-pass2').value) { err.textContent = tr('Die Passwörter sind nicht gleich.'); return; }
   const lang = (navigator.language || 'en').slice(0, 2);
   const r = await fetch('/api/invite/accept', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token: inviteToken, name: $('#su-name').value, username: $('#su-user').value, password: $('#su-pass').value, website: $('#su-website').value, language: ['de', 'en', 'pt'].includes(lang) ? lang : 'en' }) });
+    body: JSON.stringify({ token: inviteToken, name: $('#su-name').value, username: $('#su-user').value, password: $('#su-pass').value, website: $('#su-website').value, language: ['de', 'en', 'es', 'fr', 'it', 'pt'].includes(lang) ? lang : 'en' }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { err.textContent = tr(j.error || 'Das hat nicht geklappt'); return; }
   history.replaceState(null, '', '/');
@@ -194,15 +313,19 @@ $('#login-form').addEventListener('submit', async (e) => {
 });
 
 // ---------- Navigation ----------
+const WIDE = matchMedia('(min-width: 1280px)');
+WIDE.addEventListener('change', () => { if (S.tab) setTab(S.tab); });
 function setTab(tab) {
   S.tab = tab;
   for (const b of $$('.nav-item')) {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   }
+  const wide = WIDE.matches; // großer Bildschirm: Übersicht steht rechts neben dem Chat
+  $('#app').dataset.tab = tab;
   $('#view-chat').hidden = tab !== 'chat';
-  $('#view-today').hidden = tab !== 'today';
+  $('#view-today').hidden = !(tab === 'today' || (wide && tab === 'chat'));
   $('#view-profile').hidden = tab !== 'profile';
-  if (tab === 'today') loadToday();
+  if (tab === 'today' || (wide && tab === 'chat')) loadToday();
   if (tab === 'profile') loadProfile();
   if (tab === 'chat') scrollDown();
 }
@@ -215,6 +338,9 @@ function emptyHello() {
   const n = S.botName ? esc(S.botName) : null;
   if (getLang() === 'en') return `Hi! I'm ${n ? `${n}, ` : ''}your assistant. Let's get to know each other, then from tomorrow I'll plan your day with you.`;
   if (getLang() === 'pt') return `Olá! Sou ${n ? `a ${n}, ` : ''}a tua assistente. Vamos conhecer-nos, e a partir de amanhã planeio o teu dia contigo.`;
+  if (getLang() === 'es') return `¡Hola! Soy ${n ? `${n}, ` : ''}tu asistente. Vamos a conocernos y a partir de mañana planifico tu día contigo.`;
+  if (getLang() === 'fr') return `Bonjour ! Je suis ${n ? `${n}, ` : ''}ton assistant·e. Faisons connaissance, et dès demain je planifie ta journée avec toi.`;
+  if (getLang() === 'it') return `Ciao! Sono ${n ? `${n}, ` : ''}la tua assistente. Conosciamoci, e da domani pianifico la tua giornata con te.`;
   return `Hallo! Ich bin ${n ? `${n}, ` : ''}${bot().die}. Lass uns kurz kennenlernen, dann plane ich ab morgen deinen Tag mit dir.`;
 }
 function renderMessages() {
@@ -232,10 +358,11 @@ function renderMessages() {
     if (dk !== prevDay) { html += `<p class="sep">${esc(dayLabel(m.ts))}</p>`; prevDay = dk; prevIn = false; }
     const isIn = m.role !== 'user' && m.kind !== 'brief';
     if (m.kind === 'brief') {
-      html += `<article class="brief" aria-label="Morgenbrief">${briefHtml(m.text)}${m === lastBrief && !m.rated ? `
-        <div class="feedback"><span>Hilfreich?</span>
-          <button class="btn outlined small" data-action="fb-up">Passt</button>
-          <button class="btn outlined small" data-action="fb-down">Besser machen</button></div>` : ''}</article>`;
+      const answered = S.messages.indexOf(m) < S.messages.length - 1 && S.messages.slice(S.messages.indexOf(m) + 1).some((x) => x.role === 'user');
+      html += `<article class="brief" aria-label="${tr('Morgenbrief')}" data-no-i18n>${briefHtml(m, { latest: m === lastBrief, answered })}${m === lastBrief && !m.rated ? `
+        <div class="feedback"><span>${tr('Hilfreich?')}</span>
+          <button class="btn outlined small" data-action="fb-up">${tr('Passt')}</button>
+          <button class="btn outlined small" data-action="fb-down">${tr('Besser machen')}</button></div>` : ''}</article>`;
     } else if (m.role === 'user') {
       html += `<div class="bubble out" data-no-i18n>${esc(m.text)}</div>`;
     } else {
@@ -272,6 +399,7 @@ async function send(text) {
   }
   S.busy = false; $('#send').disabled = false;
   renderMessages(); scrollDown();
+  if (WIDE.matches && S.tab === 'chat') loadToday().catch(() => {}); // Übersicht daneben aktuell halten
 }
 
 async function runBrief() {
@@ -298,7 +426,7 @@ if (SR && micBtn) {
   micBtn.addEventListener('click', () => {
     if (rec) { rec.stop(); return; }
     rec = new SR();
-    rec.lang = { de: locale(), en: 'en-GB', pt: 'pt-PT' }[S.profile?.language || 'en'] || locale();
+    rec.lang = locale();
     rec.interimResults = true; rec.continuous = false;
     const base = input.value ? `${input.value.trim()} ` : '';
     rec.onresult = (ev) => { input.value = base + [...ev.results].map((r) => r[0].transcript).join(''); autosize(); };
@@ -365,8 +493,11 @@ function dayCardHtml() {
 function renderToday() {
   const d = S.today; if (!d) return;
   const box = $('#today'); let html = '';
+  // Auf großen Bildschirmen zwei Spalten: links der Tag und die Aufgaben, rechts Termine, Listen und Erledigtes (auf dem Handy untereinander)
+  const parts = []; const put = (col) => { if (html) parts.push({ col, html }); html = ''; };
   if (d.warnings?.length) html += `<section class="warn" role="alert">${ICON.alert}<div><h2>Unwetterwarnung</h2>${d.warnings.map((w) => `<p>${esc(w)}</p>`).join('')}</div></section>`;
-  html += dayCardHtml();
+  put('main');
+  html += dayCardHtml(); put('main');
   if (d.events === null) {
     html += '<section class="section"><h2>Kommende Termine</h2><div class="item"><span class="s">Google Kalender ist noch nicht verbunden.</span></div></section>';
   } else if (d.events?.some((e) => e.date > d.date)) {
@@ -380,6 +511,7 @@ function renderToday() {
         <div class="grow"><p class="t">${esc(e.title)}</p><p class="s">${e.all_day ? 'ganztägig' : `${esc(e.start)}–${esc(e.end)}`}</p></div></div>`;
     }).join('') + '</section>';
   }
+  put('side');
   const dated = d.todos.filter((t) => t.due);
   const relevant = dated.filter((t) => t.overdue || t.today || dayDiff(d.date, t.due) <= 7);
   const later = dated.filter((t) => !relevant.includes(t));
@@ -400,6 +532,7 @@ function renderToday() {
   ].sort((x, y) => x.days - y.days);
   html += '<section class="section" aria-label="Aufgaben der nächsten 7 Tage"><h2>Aufgaben · nächste 7 Tage</h2>' + (merged.length ? merged.map((x) => x.html).join('')
     : '<div class="item"><span class="s">Nichts fällig. Genieß den Tag!</span></div>') + '</section>';
+  put('main');
   if (later.length) {
     html += `<details class="section done-list" data-fold="later" ${S.fold?.later ? 'open' : ''}><summary><span>Später (${later.length})</span><svg class="chev" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>${later.map(todoRow).join('')}</details>`;
   }
@@ -422,7 +555,9 @@ function renderToday() {
   if (d.reminders.length) {
     html += `<section class="note" aria-label="Nicht vergessen">${ICON.gift}<div><h2>Nicht vergessen</h2>${d.reminders.map((r) => `<p>${esc(r)}</p>`).join('')}</div></section>`;
   }
-  box.innerHTML = html;
+  put('side');
+  const col = (c) => parts.filter((x) => x.col === c).map((x) => x.html).join('');
+  box.innerHTML = `<div class="tcols"><div class="tcol">${col('main')}</div><div class="tcol">${col('side')}</div></div>`;
 }
 
 async function loadToday() {
@@ -585,10 +720,9 @@ function renderProfile() {
         ${[['f', 'Weiblich'], ['m', 'Männlich'], ['d', 'Divers']].map(([k, l]) => `<label><input type="radio" name="gender" value="${k}" ${(p.assistant_gender || 'f') === k ? 'checked' : ''}>${l}</label>`).join('')}
       </div></div></div>
   </section>
-  <section class="section"><h2 id="h-lang">Sprache</h2>
-    <div class="segmented three" role="radiogroup" aria-labelledby="h-lang">
-      ${[['de', 'Deutsch'], ['en', 'English'], ['pt', 'Português']].map(([k, l]) => `<label><input type="radio" name="language" value="${k}" ${(p.language || 'en') === k ? 'checked' : ''}>${l}</label>`).join('')}
-    </div>
+  <section class="section"><h2>Sprache</h2>
+    <div class="item"><label for="lang-select" class="grow"><span class="t" style="display:block">Sprache</span><span class="s">Für die App, den Chat und den Morgenbrief</span></label>
+      <select id="lang-select" name="language" data-no-i18n>${UI_LANGUAGES.map(([k, l]) => `<option value="${k}" ${(p.language || 'en') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
   </section>
   <section class="section"><h2 id="h-theme">Erscheinungsbild</h2>
     <div class="segmented three" role="radiogroup" aria-labelledby="h-theme">
@@ -640,7 +774,7 @@ function renderProfile() {
       <button class="btn tonal small">Speichern</button></form>`
     : `<div class="item"><span class="grow"><span class="t" style="display:block">${esc(p.location || 'Noch kein Ort')}</span><span class="s">Hier bist du · für Wetter, Warnungen und Feiertage</span></span>
       <button type="button" class="btn text small" data-location-edit>Ändern</button></div>`}
-    ${(p.weather_places || []).map((w) => `<div class="item tight"><span class="grow"><span class="t" style="display:block">${esc(w.name)}</span>${w.label ? `<span class="s">${esc(w.label)}</span>` : ''}</span>
+    ${(p.weather_places || []).map((w) => `<div class="item tight"><span class="grow"><span class="t" style="display:block" data-no-i18n>${esc(w.display || w.name)}</span>${w.label ? `<span class="s">${esc(w.label)}</span>` : ''}</span>
       <button class="icon-btn" data-place-del="${esc(w.name)}" aria-label="Entfernen: ${esc(w.name)}">${ICON.x}</button></div>`).join('')}
     <form class="item add-place" id="place-form">
       <label for="place-name" class="sr">Weiterer Ort</label>
@@ -659,7 +793,8 @@ function renderProfile() {
   {
     const KIND = { ziel: 'Ziel', routine: 'Routine', hobby: 'Hobby' };
     const kindSel = (v, id) => `<select id="${id}" aria-label="Art">${Object.entries(KIND).map(([k, l]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-    html += `<section class="section" aria-label="Ziele, Routinen und Hobbys"><h2>Ziele, Routinen &amp; Hobbys</h2>`
+    html += `<details class="section done-list goals" ${S.goalsOpen || S.editGoal ? 'open' : ''}><summary><span>Ziele, Routinen &amp; Hobbys (${p.goals.length})</span>
+      <svg class="chev" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>`
       + p.goals.map((g) => S.editGoal === g.id ? `<form class="item add-place goal-form" data-goal-id="${esc(g.id)}">
           ${kindSel(g.kind, 'goal-kind')}<input id="goal-name" type="text" maxlength="100" value="${esc(g.name)}" aria-label="Name" required>
           <input id="goal-details" type="text" maxlength="500" value="${esc(g.details)}" placeholder="Details, z. B. 3× pro Woche morgens" aria-label="Details">
@@ -667,7 +802,7 @@ function renderProfile() {
         : `<div class="item tight"><button type="button" class="row-edit grow" data-goal-edit="${esc(g.id)}" aria-label="Bearbeiten: ${esc(g.name)}"><span class="t" style="display:block"><span class="kind-chip">${KIND[g.kind] || esc(g.kind)}</span> ${esc(g.name)}</span>${g.details || g.last_done ? `<span class="s">${[g.details && esc(g.details), g.last_done && `zuletzt gemacht ${esc(shortDate(g.last_done))}`].filter(Boolean).join(' · ')}</span>` : ''}</button>
           <button class="icon-btn" data-goal-del="${esc(g.id)}" aria-label="Entfernen: ${esc(g.name)}">${ICON.x}</button></div>`).join('')
       + `<form class="item add-place goal-form" data-goal-id="">${kindSel('ziel', 'goal-kind-new')}<input id="goal-name-new" type="text" maxlength="100" placeholder="Neu, z. B. Yoga" aria-label="Name">
-          <input id="goal-details-new" type="text" maxlength="500" placeholder="Details (optional)" aria-label="Details"><button class="btn tonal small">Hinzufügen</button></form></section>`;
+          <input id="goal-details-new" type="text" maxlength="500" placeholder="Details (optional)" aria-label="Details"><button class="btn tonal small">Hinzufügen</button></form></details>`;
   }
   const g = p.google || {};
   const gBtn = p.calendar
@@ -676,7 +811,7 @@ function renderProfile() {
   html += `<section class="section" aria-label="Verbunden"><h2>Verbunden</h2>
     <div class="item"><div class="grow"><p class="t">Google Kalender &amp; Aufgaben</p>
       <span class="s email">${p.calendar ? (g.email ? `Als ${esc(g.email)}` : 'Verbunden') + (p.tasks ? ' · Listen „Alle Aufgaben“ und „Heute“ synchron' : '') : 'Nicht verbunden'}</span></div>${gBtn}</div>
-    ${!p.calendar && g.has_client ? '<div class="item"><span class="grow s">Zugangsdaten sind gespeichert.</span><button class="btn text small" data-action="google-setup">Ändern</button></div>' : ''}
+    ${!p.calendar && g.has_client && !g.shared_app ? '<div class="item"><span class="grow s">Zugangsdaten sind gespeichert.</span><button class="btn text small" data-action="google-setup">Ändern</button></div>' : ''}
     ${calendarRows(p)}
     ${p.location ? `<div class="item"><span class="grow t">Wetter-Ort</span><span class="ok">${esc(p.location)}</span></div>` : ''}
   </section>
@@ -699,7 +834,7 @@ function renderProfile() {
   </section>
   ${accountSection(p.account)}
   <button class="btn text" data-action="logout">Abmelden</button>`;
-  $('#profile').innerHTML = html;
+  $('#profile').innerHTML = `<div class="pcols">${html}</div>`;
   if (p.account?.is_owner) loadAccounts();
 }
 
@@ -863,7 +998,7 @@ async function loadProfile() {
   try { S.profile = await api('/api/profile'); await checkPush(); renderProfile(); } catch (e) { toast(e.message); }
 }
 
-$('#profile').addEventListener('toggle', (e) => { if (e.target.classList?.contains('learned')) S.learnedOpen = e.target.open; }, true);
+$('#profile').addEventListener('toggle', (e) => { if (e.target.classList?.contains('learned')) S.learnedOpen = e.target.open; if (e.target.classList?.contains('goals')) S.goalsOpen = e.target.open; }, true);
 $('#profile').addEventListener('change', async (e) => {
   if (e.target.id === 'name-user' || e.target.id === 'name-bot') {
     const key = e.target.id === 'name-user' ? 'name' : 'assistant_name';
@@ -902,7 +1037,7 @@ $('#profile').addEventListener('change', async (e) => {
     toast({ light: 'Erscheinungsbild: Hell', dark: 'Erscheinungsbild: Dunkel', system: 'Erscheinungsbild: wie Gerät' }[e.target.value]);
   }
   if (e.target.name === 'language') {
-    try { const j = await api('/api/profile', { language: e.target.value }); S.profile.language = j.language; setLang(j.language, rerenderAll); toast({ de: 'Sprache: Deutsch', en: 'Language: English', pt: 'Idioma: Português' }[j.language]); }
+    try { const j = await api('/api/profile', { language: e.target.value }); S.profile.language = j.language; setLang(j.language, rerenderAll); toast({ de: 'Sprache: Deutsch', en: 'Language: English', es: 'Idioma: Español', fr: 'Langue : Français', it: 'Lingua: Italiano', pt: 'Idioma: Português' }[j.language]); }
     catch (err) { toast(err.message); }
   }
   if (e.target.dataset.set) {
@@ -1097,6 +1232,8 @@ document.addEventListener('click', async (e) => {
   if (el.dataset.send) { if (S.tab !== 'chat') setTab('chat'); send(el.dataset.send === 'Onboarding' ? 'Onboarding' : tr(el.dataset.send)); return; } // „Onboarding“ ist ein Befehl und bleibt
   const a = el.dataset.action;
   if (a === 'brief') { if (S.tab !== 'chat') setTab('chat'); runBrief(); }
+  if (a === 'add-task') { if (S.tab === 'profile') setTab('today'); $('#add-form').reset(); dlg.showModal(); $('#add-name').focus(); return; }
+  if (a === 'brief-change') { input.focus(); input.placeholder = tr('Was soll ich anders eintragen?'); return; }
   if (a === 'push-test') {
     await checkPush().catch(() => {});
     if (!S.pushOn && !(await enablePush())) return;
@@ -1128,7 +1265,7 @@ document.addEventListener('click', async (e) => {
   }
   if (a === 'reset') { $('#reset-confirm').value = ''; $('#reset-dialog').showModal(); $('#reset-confirm').focus(); }
   if (a === 'reset-cancel') $('#reset-dialog').close();
-  if (a === 'logout') { await api('/api/logout', {}).catch(() => {}); showLogin(); }
+  if (a === 'logout') { await api('/api/logout', {}).catch(() => {}); location.href = '/'; }
 });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || $('#app').hidden) return;
@@ -1140,6 +1277,7 @@ document.addEventListener('visibilitychange', () => {
 async function startApp() {
   $('#login').hidden = true; $('#app').hidden = false;
   $('#chat-date').textContent = longDate();
+  { const de = getLang() === 'de'; $('#nav-support').href = `/support?lang=${getLang()}`; $('#nav-privacy').href = de ? '/datenschutz' : '/privacy'; }
   await loadChat().catch((e) => toast(e.message));
   checkPush().catch(() => {});
   const gp = new URLSearchParams(location.search).get('google');

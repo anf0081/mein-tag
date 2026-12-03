@@ -27,8 +27,8 @@ export function createBot(ctx, defaultTransport) {
     return queue;
   };
 
-  async function deliverBrief(tr, text) {
-    await tr.sendText(text, { kind: 'brief' });
+  async function deliverBrief(tr, text, meta = null) {
+    await tr.sendText(text, { kind: 'brief', meta });
     try { await tr.sendButtons('War der Brief hilfreich?', FB_BUTTONS); } catch { /* optional */ }
   }
 
@@ -36,10 +36,10 @@ export function createBot(ctx, defaultTransport) {
     const brief = await generateBrief(ctx);
     const fresh = tr.noWindow || Date.now() - state.last_inbound_ts < 23 * 3600 * 1000;
     if (fresh || force) {
-      await deliverBrief(tr, brief.text);
+      await deliverBrief(tr, brief.text, brief.meta);
     } else {
       // Kanal ohne offenes Antwortfenster: erst Hinweis, Brief wartet auf Antwort
-      state.pending_brief = brief.text;
+      state.pending_brief = brief.text; state.pending_brief_meta = brief.meta || null;
       ctx.save();
       await tr.sendTemplate();
     }
@@ -57,8 +57,8 @@ export function createBot(ctx, defaultTransport) {
 
     let opened = false;
     if (state.pending_brief) {
-      const t = state.pending_brief; state.pending_brief = null; ctx.save();
-      await deliverBrief(tr, t); opened = true;
+      const t = state.pending_brief, meta = state.pending_brief_meta || null; state.pending_brief = null; state.pending_brief_meta = null; ctx.save();
+      await deliverBrief(tr, t, meta); opened = true;
     }
 
     if (msg.type === 'button') {

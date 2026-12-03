@@ -130,6 +130,7 @@ add('Foto hochladen', 'Upload photo', 'Carregar foto');
 add('Noch kein Bild', 'No picture yet', 'Ainda sem imagem');
 add('Sprache', 'Language', 'Idioma');
 // Konten und Einladungen
+add('Für die App, den Chat und den Morgenbrief', 'For the app, the chat and the morning brief', 'Para a app, o chat e o resumo da manhã');
 add('https://… oder webcal://…', 'https://… or webcal://…', 'https://… ou webcal://…');
 add('Der Kalender-Server ist nicht erreichbar', 'The calendar server cannot be reached', 'O servidor de calendário não está acessível');
 add('Hilfe & Support', 'Help & support', 'Ajuda e suporte');
@@ -416,11 +417,18 @@ const placeDe = (s, l) => (l === 'en'
   : s.replace('Deutschland (bundesweite Feiertage)', 'Alemanha (feriados nacionais)').replace('(landesweite Feiertage)', '(feriados nacionais)').replace('Azoren', 'Açores').replace(' und ', ' e '));
 const news = (s, l) => s.replace(/\bWelt\b/g, l === 'en' ? 'World' : 'Mundo').replace(/\bDeutschland\b/g, l === 'en' ? 'Germany' : 'Alemanha');
 
+add('Jetzt', 'Now', 'Agora');
+add('Ja, so eintragen', 'Yes, add it like that', 'Sim, regista assim');
+add('Etwas ändern', 'Change something', 'Mudar algo');
+add('Ja, trag es so ein.', 'Yes, add it like that.', 'Sim, regista assim.');
+add('Was soll ich anders eintragen?', 'What should I change?', 'O que devo mudar?');
+add('Anmelden', 'Sign in', 'Entrar');
+
 export const DICT = { en: E, pt: P };
 
 // Muster für Texte mit Zahlen, Daten oder Namen: [RegExp, { en, pt }]. Funktionen bekommen die (bereits übersetzten) Gruppen.
 export const RULES = [
-  [/^(Erledigt|Später|Ohne Datum|Alle Routinen|Das habe ich gelernt) \((\d+)\)$/, { en: (a, n) => `${a} (${n})`, pt: (a, n) => `${a} (${n})` }],
+  [/^(Erledigt|Später|Ohne Datum|Alle Routinen|Das habe ich gelernt|Ziele, Routinen & Hobbys) \((\d+)\)$/, { en: (a, n) => `${a} (${n})`, pt: (a, n) => `${a} (${n})` }],
   [/^Routine · (.+)$/, { en: (x) => `Routine · ${x}`, pt: (x) => `Rotina · ${x}` }],
   [/^Heute fällig um (\d\d:\d\d)$/, { en: 'Due today at $1', pt: 'Hoje às $1' }],
   [/^um (\d\d:\d\d)$/, { en: 'at $1', pt: 'às $1' }],

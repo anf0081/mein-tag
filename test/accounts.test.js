@@ -254,3 +254,25 @@ test('Englisch ist Standard für neue Konten; bestehende Daten ohne Sprache blei
   fs.writeFileSync(path.join(dir, 'pt.json'), JSON.stringify({ profile: { language: 'pt' } }));
   assert.equal(createStore(path.join(dir, 'pt.json')).state.profile.language, 'pt');
 });
+
+test('Startseite: ohne Anmeldung die Website, mit Einladungslink und angemeldet die App', async () => {
+  const { createApp } = await import('../src/app.js');
+  const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mt-home-'));
+  const app = createApp({ APP_PASSWORD: 'pw-12345678', DATA_FILE: path.join(dir, 'state.json'), GOOGLE_TASKS: '0' }, { start: false });
+  await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${app.server.address().port}`;
+  try {
+    const anon = await (await fetch(`${base}/`, { headers: { 'Accept-Language': 'de-DE' } })).text();
+    assert.match(anon, /Dein Kopf ist voll/);
+    assert.match(anon, /id="login"/);
+    const en = await (await fetch(`${base}/?lang=en`)).text();
+    assert.match(en, /Your head is full/);
+    const inv = await (await fetch(`${base}/?invite=abc`)).text();
+    assert.match(inv, /id="composer"/);
+    const login = await fetch(`${base}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: 'pw-12345678' }) });
+    const cookie = login.headers.get('set-cookie').split(';')[0];
+    const authed = await (await fetch(`${base}/`, { headers: { cookie } })).text();
+    assert.match(authed, /id="composer"/);
+  } finally { app.stopAll?.(); app.server.close(); }
+});

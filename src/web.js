@@ -9,6 +9,8 @@ import { birthdaySignals, holidaySignals, recurringOccursOn, recurringSignals, t
 import { addDays, isoToDe, localNow, rid } from './util.js';
 import { fmtEvent, GOOGLE_SCOPES } from './calendar.js';
 import { personaOf } from './personas.js';
+import { placeLabel } from './weather.js';
+import { siteHeader, siteFooter } from './site.js';
 import { queueSettingNote } from './chat.js';
 import { defaultState } from './store.js';
 import { usageSummary } from './usage.js';
@@ -36,8 +38,8 @@ export function pruneChatLog(state, now = Date.now()) {
   return before - state.chat_log.length;
 }
 
-export function logMessage(state, save, role, text, kind = null, actions = null) {
-  const m = { id: rid(), ts: Date.now(), role, text: role === 'assistant' ? isoToDe(text) : text, kind, ...(actions?.length ? { actions } : {}) };
+export function logMessage(state, save, role, text, kind = null, actions = null, meta = null) {
+  const m = { id: rid(), ts: Date.now(), role, text: role === 'assistant' ? isoToDe(text) : text, kind, ...(actions?.length ? { actions } : {}), ...(meta ? { meta } : {}) };
   state.chat_log.push(m);
   save();
   return m;
@@ -60,7 +62,7 @@ export function createWebTransport(ctx, vapid, env = process.env) {
   return {
     noWindow: true,
     async sendText(text, opts = {}) {
-      logMessage(ctx.state, ctx.save, 'assistant', text, opts.kind);
+      logMessage(ctx.state, ctx.save, 'assistant', text, opts.kind, null, opts.meta);
       if (opts.push) await pushAll(ctx, vapid, env, { url: '/', ...opts.push });
       if (opts.kind === 'brief') { const t = L(ctx.state); await pushAll(ctx, vapid, env, { title: ctx.state.profile.assistant_name ? `${ctx.state.profile.assistant_name}: ${t('Guten Morgen')} ☀️` : `${t('Guten Morgen')} ☀️`, body: t('Dein Tagesplan ist da. Tippe zum Öffnen.'), url: '/' }); }
     },
@@ -71,7 +73,7 @@ export function createWebTransport(ctx, vapid, env = process.env) {
 function capture(ctx) {
   const out = [];
   return { out, noWindow: true,
-    async sendText(t, o) { out.push(logMessage(ctx.state, ctx.save, 'assistant', t, o?.kind, o?.actions)); },
+    async sendText(t, o) { out.push(logMessage(ctx.state, ctx.save, 'assistant', t, o?.kind, o?.actions, o?.meta)); },
     async sendButtons() {}, async sendTemplate() {} };
 }
 
@@ -215,7 +217,7 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
       if (!r.ok || !j.refresh_token) { console.error('Google-Verbindung fehlgeschlagen:', j.error_description || j.error || r.status); return redirect(res, '/?google=fehler#profile'); }
       state.google = { ...state.google, refresh_token: j.refresh_token, connected_at: new Date().toISOString() };
       ctx.save(); ctx.calendar.reset(); ctx.tasks?.reset();
-      state.google.email = await ctx.calendar.email(); ctx.save();
+      state.google.email = await ctx.calendar.email(); state.google.email_fp = crypto.createHash('sha256').update(j.refresh_token).digest('hex').slice(0, 16); ctx.save();
       ctx.tasks?.sync();
       console.log(`Google verbunden${state.google.email ? ` (${state.google.email})` : ''}`);
       return redirect(res, '/?google=ok#profile');
@@ -309,6 +311,16 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
       }
       case 'POST /api/recurring/done': { const { id } = await readJson(req); await executeTool('complete_recurring', { id }, ctx); return json(res, 200, todayData(ctx)); }
       case 'GET /api/profile': {
+        // Angezeigte Google-Adresse gehört immer zum Token, das gerade benutzt wird; nach Kontowechsel einmal neu abfragen
+        const googleEmail = async () => {
+          const tok = ctx.calendar.creds?.().refresh;
+          if (!tok || !(ctx.calendar.googleConfigured ?? ctx.calendar.configured)) return state.google?.email || null;
+          const fp = crypto.createHash('sha256').update(tok).digest('hex').slice(0, 16);
+          if (state.google?.email && state.google.email_fp === fp) return state.google.email;
+          const e = await ctx.calendar.email().catch(() => null);
+          if (e) { state.google = { ...state.google, email: e, email_fp: fp }; ctx.save(); }
+          return e || null;
+        };
         const goals = state.entities.filter((e) => ['ziel', 'routine', 'hobby'].includes(e.kind)).map((e) => ({ id: e.id, name: e.name, kind: e.kind, details: e.details || '', last_done: e.last_done || null }));
         return json(res, 200, {
           name: state.profile.name, assistant_name: state.profile.assistant_name, persona: personaOf(state.profile).label, persona_short: 'Warm, mit Humor und achtsam, dabei sachlich und auf Augenhöhe.', assistant_gender: state.profile.assistant_gender || 'f', user_gender: state.profile.user_gender || null,
@@ -322,14 +334,14 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
             models: Object.fromEntries(Object.keys(PROVIDERS).map((p) => [p, Object.fromEntries(ROLES.map(([r]) => [r, resolveModel(env, r, p)]))])),
             has_key: Object.fromEntries(Object.keys(PROVIDERS).map((p) => [p, !!apiKey(env, p)])),
             key_in_env: { anthropic: !!env.ANTHROPIC_API_KEY, deepseek: !!env.DEEPSEEK_API_KEY },
-          }, weather_places: (state.profile.weather_places || []).map((p) => ({ name: p.name, label: p.label })), location: state.profile.location?.name || null,
+          }, weather_places: (state.profile.weather_places || []).map((p) => ({ name: p.name, display: placeLabel(p, state.profile.language || 'en'), label: p.label })), location: placeLabel(state.profile.location, state.profile.language || 'en'),
           memory: state.memory.slice(-60).reverse().map((m) => ({ id: m.id, text: m.text })), goals,
           calendar: ctx.calendar.googleConfigured ?? ctx.calendar.configured, tasks: !!ctx.tasks?.configured, push_devices: state.push_subs.length,
           caldav: state.caldav?.username ? { connected: true, username: state.caldav.username, url: state.caldav.url, icloud: /icloud\.com/i.test(state.caldav.url || ''),
             calendars: (state.caldav.calendars || []).map((c) => ({ href: c.href, name: c.name, color: c.color, enabled: c.enabled !== false, writable: !!c.writable })) } : { connected: false },
           ics_feeds: (state.ics_feeds || []).map((f) => ({ id: f.id, name: f.name, host: (() => { try { return new URL(f.url.replace(/^webcals?:/i, 'https:')).hostname; } catch { return ''; } })() })),
           calendar_write: ctx.calendar.writeTarget?.() || null,
-          google: { has_client: !!(ctx.calendar.creds().id && ctx.calendar.creds().secret), via_env: !!env.GOOGLE_REFRESH_TOKEN, email: state.google?.email || null, redirect_uri: redirectUri(req) },
+          google: { has_client: !!(ctx.calendar.creds().id && ctx.calendar.creds().secret), shared_app: !!ctx.calendar.creds().shared_app, via_env: !!env.GOOGLE_REFRESH_TOKEN && !state.google?.refresh_token, email: await googleEmail(), redirect_uri: redirectUri(req) },
           onboarding_done: state.onboarding.done,
         });
       }
@@ -339,7 +351,7 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
         for (const k of ['brief_time', 'name', 'assistant_name']) if (typeof b[k] === 'string') input[k] = b[k].trim().slice(0, 40);
         if (['f', 'm', 'd'].includes(b.assistant_gender)) input.assistant_gender = b.assistant_gender;
         if (['f', 'm', 'd'].includes(b.user_gender)) input.user_gender = b.user_gender;
-        if (['de', 'en', 'pt'].includes(b.language)) input.language = b.language;
+        if (['de', 'en', 'es', 'fr', 'it', 'pt'].includes(b.language)) input.language = b.language;
         if (RETENTION_OPTIONS.includes(b.chat_retention_days)) { state.profile.chat_retention_days = b.chat_retention_days; const n = pruneChatLog(state); if (n) console.log(`${n} alte Chat-Nachrichten gelöscht`); ctx.save(); }
         for (const k of ['checkin_enabled', 'weekly_enabled', 'warnings_enabled', 'holidays_auto', 'due_notify_enabled']) if (typeof b[k] === 'boolean') input[k] = b[k];
         for (const k of ['checkin_time', 'weekly_time', 'due_notify_time']) if (typeof b[k] === 'string' && /^\d{2}:\d{2}$/.test(b[k])) input[k] = b[k];
@@ -640,7 +652,10 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
       : contact.includes('@') ? `, ${reach[1]} <a href="mailto:${h(contact)}">${h(contact)}</a>` : `, ${h(contact)}`;
     const ai = { anthropic: 'Anthropic, Claude', deepseek: 'DeepSeek' }[state.ai?.provider || env.AI_PROVIDER || 'anthropic'] || 'Anthropic, Claude';
     const loc = env.PRIVACY_SERVER_LOCATION?.trim();
+    const site = { 'about.html': 'home', 'ueber.html': 'home', 'privacy.html': 'privacy', 'datenschutz.html': 'privacy', 'terms.html': 'terms', 'support.html': 'support' }[file] || 'home';
+    const chromeLang = extra.chrome || (lang === 'de' ? 'de' : 'en');
     const html = fs.readFileSync(path.join(PUB, file), 'utf8')
+      .replace('{{HEADER}}', () => siteHeader(site, chromeLang)).replace('{{FOOTER}}', () => siteFooter(site, chromeLang))
       .replaceAll('{{OPERATOR}}', op ? h(op) : en ? 'the operator of this instance (missing: set PRIVACY_OPERATOR in .env)' : 'die Betreiberin bzw. der Betreiber dieser Instanz (Angabe fehlt: PRIVACY_OPERATOR in der .env setzen)')
       .replaceAll('{{CONTACT}}', contactHtml)
       .replaceAll('{{SERVER_LOCATION}}', loc ? (en ? ` (location: ${h(loc)})` : ` (Standort: ${h(loc)})`) : '')
@@ -656,7 +671,7 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
   function serveStatic(req, res, url) {
     const PAGES = { '/datenschutz': ['datenschutz.html', 'de'], '/datenschutz.html': ['datenschutz.html', 'de'], '/privacy': ['privacy.html', 'en'], '/privacy.html': ['privacy.html', 'en'], '/about': ['about.html', 'en'], '/about.html': ['about.html', 'en'], '/terms': ['terms.html', 'en'], '/terms.html': ['terms.html', 'en'], '/ueber': ['ueber.html', 'de'], '/ueber.html': ['ueber.html', 'de'] };
     const page = PAGES[url.pathname.replace(/\/$/, '') || '/'];
-    if (page) { servePage(res, ...page); return; }
+    if (page) { servePage(res, ...page, page[0] === 'terms.html' ? { chrome: pageLang(req, url) === 'de' ? 'de' : 'en' } : {}); return; }
     if (url.pathname === '/support' || url.pathname === '/hilfe') {
       const lang = url.pathname === '/hilfe' ? 'de' : pageLang(req, url);
       servePage(res, 'support.html', lang === 'de' ? 'de' : 'en', { t: SUPPORT_T[lang], LANG: lang, TS: String(Date.now()), HOME: lang === 'de' ? '/ueber' : '/about', PRIVACY: lang === 'de' ? '/datenschutz' : '/privacy' });

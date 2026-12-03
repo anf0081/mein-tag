@@ -34,7 +34,7 @@ export function createApp(env, { start = true } = {}) {
     const inst = createInstance({ env: { ...gEnv, __googleClient: serverGoogleApp }, dataFile: file, vapid, id, oauth });
     if (fresh) {
       if (init?.name) inst.state.profile.name = init.name;
-      if (['de', 'en', 'pt'].includes(init?.language)) inst.state.profile.language = init.language;
+      if (['de', 'en', 'es', 'fr', 'it', 'pt'].includes(init?.language)) inst.state.profile.language = init.language;
       inst.state.profile.tz = owner.state.profile.tz || env.TZ || 'Europe/Berlin';
       inst.ctx.save();
     }

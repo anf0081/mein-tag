@@ -18,7 +18,7 @@ Du chattest mit deiner Assistenz wie mit einer guten Freundin: warm, mit Humor, 
 ## Funktionen
 
 - **Chat** mit Onboarding, das dich Schritt für Schritt kennenlernt (Abschnitte für Kinder, Tiere, Zuhause usw. lassen sich überspringen). Alles lässt sich per Nachricht eintragen und ändern, auch per Spracheingabe.
-- **Morgenbrief** als Push: Wetter von heute, Top 3, alle Termine und Aufgaben des Tages, Tagesplan, ein kurzer Blick auf deine Ziele und Routinen, eine Vorausschau und Nachrichten (Welt, Deutschland, Portugal – übersetzt in deine Sprache). Mit 👍/👎 lernt die Assistenz deinen Stil.
+- **Morgenbrief** als Push und als übersichtliche Karte im Chat: kurze Einleitung, Wetter mit Temperaturen, Tagesplan als Zeitleiste (Termine, Aufgaben, Routinen, Ziele), „Neu einplanen“ mit konkreten Tagen und Ja-Knopf, Ziele und Routinen, Vorausschau und Nachrichten (übersetzt in deine Sprache). Die KI schreibt den Brief in einem festen Format (Symbole in den Überschriften, Zeilenschema im Tagesplan, siehe `BRIEF_SYSTEM` in `src/brief.js`), die App zeichnet daraus die Karte. Mit 👍/👎 lernt die Assistenz deinen Stil.
 - **Übersicht** mit Tagesansicht (vor- und zurückblättern, Abgehaktes bleibt bis zum nächsten Tag sichtbar), Aufgaben der nächsten 7 Tage samt fälliger Routinen, „Später“, „Ohne Datum“, allen Routinen und erledigten Aufgaben. Alles lässt sich bearbeiten, Rückgängig per Strg/Cmd+Z.
 - **Begleitung**: Erinnerungen zu einer Uhrzeit, Hinweise zu fälligen Aufgaben, Abend-Check-in, Wochenplanung, Fokus-Modus.
 - **Google Kalender** (lesen, anlegen, ändern, löschen) und **Google Aufgaben** (Zwei-Wege-Sync mit „Alle Aufgaben“ plus Liste „Heute“ für das Homescreen-Widget).
@@ -35,8 +35,9 @@ Du chattest mit deiner Assistenz wie mit einer guten Freundin: warm, mit Humor, 
 - **Nachrichten**: die großen öffentlichen Nachrichtenangebote der deutsch-, englisch- und portugiesischsprachigen Länder (tagesschau, ORF, SRF, RTP, g1, Agência Brasil, BBC, RTÉ, NPR, CBC, ABC, RNZ, DW), automatisch passend zu deinem Land. Weitere Quellen aus der Liste oder beliebige eigene RSS-Feeds lassen sich unter **Über dich** hinzufügen.
 - **KI-Anbieter** in der App umschaltbar: Claude (Anthropic) oder DeepSeek, Modell pro Aufgabe wählbar, Kostenübersicht pro Monat.
 - **Datenschutz**: Alle Daten liegen in einer Datei auf deinem Server. Tägliches Backup, Löschen auf Knopfdruck.
+- **Handy und Computer**: Auf dem Handy eine App mit Navigation unten. Auf dem Laptop eine eigene Desktop-Ansicht mit Seitenleiste, Chat in Lesebreite und der Übersicht daneben (ab 1280 px), die Übersicht und „Über dich“ mehrspaltig.
 
-**Sprachen:** Deutsch, Englisch und Portugiesisch. Die Sprache unter **Über dich** gilt für die Oberfläche, die Assistenz und die Benachrichtigungen. Vor dem Login richtet sich die Oberfläche nach der Sprache des Browsers.
+**Sprachen:** Deutsch, Englisch, Spanisch, Französisch, Italienisch und Portugiesisch. Die Sprache unter **Über dich** gilt für die Oberfläche, die Assistenz und die Benachrichtigungen. Vor dem Login richtet sich die Oberfläche nach der Sprache des Browsers.
 
 ## Was du brauchst
 
@@ -110,7 +111,7 @@ Wohin neue Termine kommen, stellst du unter „Neue Termine in“ ein.
 
 ## Öffentliche Seiten
 
-`/about` (Englisch) und `/ueber` (Deutsch) sind die Startseite für Besucher und für die Google-Prüfung, dazu `/privacy`, `/datenschutz` und `/terms`.
+Wer nicht angemeldet ist, sieht unter `/` die Website (Englisch oder Deutsch nach Browsersprache, umschaltbar mit `?lang=de`), angemeldet öffnet `/` die App. „Anmelden“ oben rechts öffnet ein Anmeldefenster; Einladungs- und Passwort-Links (`/?invite=…`) führen weiter direkt in die App. Dieselbe Seite gibt es fest unter `/about` (Englisch) und `/ueber` (Deutsch), dazu `/privacy`, `/datenschutz`, `/terms` und `/support`. Alle Seiten teilen Kopf, Fuß und Anmeldefenster (`src/site.js`, `public/site.css`); die Bilder der Startseite sind echte App-Screenshots mit Testdaten (`public/site/`).
 
 ## Weitere Konten (Einladungen)
 
@@ -154,7 +155,8 @@ Keine npm-Abhängigkeiten, nur Node.js-Bordmittel.
 | `src/index.js`, `src/app.js` | Start; setzt Besitzerin und eingeladene Konten zusammen |
 | `src/instance.js` | Ein Konto: Zustand, Kalender, Bot, Zeitplan, Migrationen |
 | `src/accounts.js`, `src/router.js` | Konten, Einladungen, Sitzungen; leitet Anfragen an das richtige Konto |
-| `src/web.js` | API eines Kontos, Datenschutzseite |
+| `src/web.js` | API eines Kontos, öffentliche Seiten |
+| `src/site.js` | Gemeinsamer Kopf, Fuß und Anmeldefenster der öffentlichen Seiten |
 | `src/bot.js`, `src/schedule.js` | Nachrichtenfluss, Zeitplan für Brief, Erinnerungen, Check-ins |
 | `src/chat.js`, `src/tools.js` | KI-Chat mit Werkzeugen zum Speichern |
 | `src/brief.js` | Morgenbrief |
@@ -170,7 +172,7 @@ Keine npm-Abhängigkeiten, nur Node.js-Bordmittel.
 
 ## Mitmachen
 
-Fehler und Ideen gern als Issue. Pull Requests bitte mit Test (`npm test`). Weitere Warndienste (z. B. Kanada, Australien, Neuseeland) oder Nachrichtenquellen sind sehr willkommen (`src/holidays.js`, `src/warnings.js`), ebenso weitere Sprachen (`public/i18n-dict.js`).
+Fehler und Ideen gern als Issue. Pull Requests bitte mit Test (`npm test`). Weitere Warndienste (z. B. Kanada, Australien, Neuseeland) oder Nachrichtenquellen sind sehr willkommen (`src/holidays.js`, `src/warnings.js`), ebenso weitere Sprachen (`public/i18n-dict.js`, `public/i18n-more.js`).
 
 ## Lizenz
 

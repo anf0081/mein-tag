@@ -14,7 +14,9 @@ function createGoogleCalendar(env, getState = () => ({})) {
     const pair = env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? [env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET]
       : g.client_id && g.client_secret ? [g.client_id, g.client_secret]
         : [shared.id, shared.secret];
-    return { id: pair[0], secret: pair[1], refresh: env.GOOGLE_REFRESH_TOKEN || g.refresh_token };
+    // Das in der App verbundene Konto hat Vorrang vor GOOGLE_REFRESH_TOKEN aus der .env (sonst zeigt die App ein anderes Konto an, als man verbunden hat)
+    const shared_app = !(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) && !(g.client_id && g.client_secret) && !!shared.id;
+    return { id: pair[0], secret: pair[1], refresh: g.refresh_token || env.GOOGLE_REFRESH_TOKEN, shared_app };
   };
   const isConfigured = () => { const c = creds(); return !!(c.id && c.secret && c.refresh); };
   const calId = encodeURIComponent(env.GOOGLE_CALENDAR_ID || 'primary');
