@@ -20,12 +20,17 @@ export function createApp(env, { start = true } = {}) {
   const sessions = createSessions({ secret: accounts.secret, ownerPassword: env.APP_PASSWORD, accounts });
   const instances = new Map();
   const gEnv = guestEnv(env);
+  // Eingeladene Konten verbinden ihr eigenes Google-Konto über die Google-App der Besitzerin (.env oder in der App eingetragen)
+  const serverGoogleApp = () => {
+    const g = owner.state.google || {};
+    return env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? { id: env.GOOGLE_CLIENT_ID, secret: env.GOOGLE_CLIENT_SECRET } : { id: g.client_id, secret: g.client_secret };
+  };
   function startGuest(id, init = null) {
     if (instances.has(id)) return instances.get(id);
     const acc = accounts.get(id); if (!acc || acc.disabled) return null;
     const file = path.join(accounts.dataDirFor(id), 'state.json');
     const fresh = !fs.existsSync(file);
-    const inst = createInstance({ env: gEnv, dataFile: file, vapid, id, oauth });
+    const inst = createInstance({ env: { ...gEnv, __googleClient: serverGoogleApp }, dataFile: file, vapid, id, oauth });
     if (fresh) {
       if (init?.name) inst.state.profile.name = init.name;
       if (['de', 'en', 'pt'].includes(init?.language)) inst.state.profile.language = init.language;
@@ -41,5 +46,5 @@ export function createApp(env, { start = true } = {}) {
   if (start) owner.start();
 
   const server = createRouter({ env, owner, accounts, sessions, instances, startGuest, stopGuest, oauth });
-  return { server, owner, accounts, sessions, instances, oauth, stopAll() { owner.stop(); for (const id of [...instances.keys()]) stopGuest(id); } };
+  return { server, owner, accounts, sessions, instances, oauth, startGuest, stopAll() { owner.stop(); for (const id of [...instances.keys()]) stopGuest(id); } };
 }

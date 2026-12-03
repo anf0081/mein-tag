@@ -6,7 +6,12 @@ export const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/calendar.events ht
 export function createCalendar(env, getState = () => ({})) {
   const creds = () => {
     const g = getState()?.google || {};
-    return { id: env.GOOGLE_CLIENT_ID || g.client_id, secret: env.GOOGLE_CLIENT_SECRET || g.client_secret, refresh: env.GOOGLE_REFRESH_TOKEN || g.refresh_token };
+    // Google-App (Client-ID + Secret) immer als Paar: .env → selbst in der App eingetragen → die Google-App des Servers (für eingeladene Konten)
+    const shared = typeof env.__googleClient === 'function' ? env.__googleClient() || {} : {};
+    const pair = env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? [env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET]
+      : g.client_id && g.client_secret ? [g.client_id, g.client_secret]
+        : [shared.id, shared.secret];
+    return { id: pair[0], secret: pair[1], refresh: env.GOOGLE_REFRESH_TOKEN || g.refresh_token };
   };
   const isConfigured = () => { const c = creds(); return !!(c.id && c.secret && c.refresh); };
   const calId = encodeURIComponent(env.GOOGLE_CALENDAR_ID || 'primary');

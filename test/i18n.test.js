@@ -33,3 +33,15 @@ test('Server-Texte und Warnungen in der eingestellten Sprache', async () => {
   assert.match(describeWarning(w, 'Europe/Berlin', 'en'), /^Orange: Gale-Force Gusts, Hamburg \(from .*\) – Official WARNING \[DWD\]$/);
   assert.match(describeWarning(w, 'Europe/Berlin', 'pt'), /^Laranja: Gale-Force Gusts, Hamburg \(a partir de /);
 });
+
+test('Änderungs-Hinweise unter den Antworten folgen der eingestellten Sprache', async () => {
+  const { describeAction } = await import('../src/tools.js');
+  assert.equal(describeAction('add_todo', { title: 'Pay rent', due: '2026-12-05' }, {}, 'en'), 'Task: Pay rent (due 05/12/2026)');
+  assert.equal(describeAction('upsert_entity', { kind: 'hobby', name: 'Surfing' }, {}, 'en'), 'Hobby: Surfing');
+  assert.equal(describeAction('upsert_entity', { kind: 'tier', name: 'Pixel' }, {}, 'pt'), 'Animal: Pixel');
+  assert.equal(describeAction('update_profile', { birthday: '1992-03-14', about_me: 'x', daily_schedule: 'y' }, {}, 'en'), 'Profile: your birthday, about you, daily schedule');
+  assert.equal(describeAction('add_recurring', { title: 'Litter box', every: 1, unit: 'weeks', next_due: '2026-12-06' }, {}, 'en'), 'Recurring: Litter box (every 1 weeks, next 06/12/2026)');
+  assert.equal(describeAction('remember', { text: 'Likes coffee' }, {}, 'pt'), 'Anotado: Likes coffee');
+  assert.equal(describeAction('add_todo', { title: 'Miete' }, {}, 'de'), 'Aufgabe: Miete');
+  assert.equal(describeAction('upsert_person', { name: 'Karen', birthday: '05-02' }, {}, 'en'), 'Person: Karen (birthday 02/05)');
+});

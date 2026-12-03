@@ -3,7 +3,7 @@ import { apiKey, provider, resolveModel } from './claude.js';
 import { createInstance } from './instance.js';
 import { createApp } from './app.js';
 
-const VERSION = 'v1.7.4';
+const VERSION = 'v1.7.6';
 const env = process.env;
 const dataFile = env.DATA_FILE || './data/state.json';
 const arg = (a) => process.argv.includes(a);

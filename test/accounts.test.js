@@ -224,3 +224,23 @@ test('Öffentliche Seiten für Google: /about, /privacy und /datenschutz ohne An
     assert.match(await (await fetch(`${base}/about`)).text(), /href="\/privacy"/, 'Startseite verlinkt die Datenschutzerklärung');
   } finally { app.stopAll(); app.server.close(); }
 });
+
+test('Eingeladene Konten nutzen die Google-App der Besitzerin, aber nie ihr Google-Konto', () => {
+  const dir = tmp();
+  const app = createApp({ APP_PASSWORD: 'besitzerin123', DATA_FILE: path.join(dir, 'state.json'), GOOGLE_TASKS: '0' }, { start: false });
+  try {
+    // Besitzerin hat ihre Google-App in der App eingetragen und ist verbunden
+    app.owner.state.google = { client_id: 'cid.apps.googleusercontent.com', client_secret: 'geheim', refresh_token: 'owner-refresh', email: 'annika@example.com' };
+    const acc = app.accounts.acceptInvite(app.accounts.createInvite().token, { username: 'lisa', password: 'langespasswort' });
+    const g = app.startGuest ? app.startGuest(acc.id) : null;
+    const inst = g || [...app.instances.values()][0] || (() => { throw new Error('keine Instanz'); })();
+    const c = inst.ctx.calendar.creds();
+    assert.equal(c.id, 'cid.apps.googleusercontent.com');
+    assert.equal(c.secret, 'geheim');
+    assert.equal(c.refresh, undefined, 'kein Zugriff auf das Google-Konto der Besitzerin');
+    assert.equal(inst.ctx.calendar.configured, false);
+    // eigene Google-App des Gastes hat Vorrang
+    inst.state.google = { client_id: 'eigene.apps.googleusercontent.com', client_secret: 's2' };
+    assert.equal(inst.ctx.calendar.creds().id, 'eigene.apps.googleusercontent.com');
+  } finally { app.stopAll(); }
+});

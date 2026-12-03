@@ -83,7 +83,7 @@ test('chat: Tool-Loop speichert Todo und merkt Feedback', async () => {
   ]);
   const out = await chatTurn(ctx, 'Zahnarzt bis Samstag anrufen, und bitte kürzere Briefe');
   assert.equal(out.text, 'Notiert ✅');
-  assert.deepEqual(out.actions, ['Aufgabe: Zahnarzt anrufen (fällig 2026-11-21)', 'Gemerkt: Briefe lieber kürzer']);
+  assert.deepEqual(out.actions, ['Aufgabe: Zahnarzt anrufen (fällig 21.11.2026)', 'Gemerkt: Briefe lieber kürzer']);
   assert.equal(ctx.state.todos.length, 1); assert.equal(ctx.state.memory.length, 1);
   assert.equal(ctx.state.history.length, 2);
   assert.match(calls[0].system, /ONBOARDING LÄUFT/); assert.match(calls[0].system, /Aktueller Bereich: basics/);

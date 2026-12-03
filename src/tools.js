@@ -343,42 +343,91 @@ const handlers = {
   },
 };
 
-const U = { days: 'Tage', weeks: 'Wochen', months: 'Monate', years: 'Jahre' };
+// Texte unter den Antworten („Aufgabe: …“) in der Sprache der Person
+const ACT = {
+  de: {
+    todo: 'Aufgabe', todo_changed: 'Aufgabe geändert', done: 'Erledigt', reopened: 'Wieder offen', todo_deleted: 'Aufgabe gelöscht', due: 'fällig', today: 'heute',
+    person: 'Person', person_removed: 'Person entfernt', birthday: 'Geburtstag', entry: 'Eintrag', removed: 'Entfernt',
+    recurring: 'Wiederkehrend', every: 'alle', next: 'nächstes Mal', recurring_removed: 'Wiederkehrende Aufgabe entfernt', routine_changed: 'Routine geändert',
+    holiday: 'Fest', holiday_removed: 'Fest entfernt', trip: 'Reise', trip_removed: 'Reise entfernt', profile: 'Profil',
+    remembered: 'Gemerkt', progress: 'Fortschritt', forgotten: 'Vergessen', event: 'Termin', event_changed: 'Termin geändert', event_deleted: 'Termin gelöscht',
+    reminder: 'Erinnerung', reminder_deleted: 'Erinnerung gelöscht', focus: 'Fokus', focus_ask: (m) => `ich frage nach ${m} Min. nach`, focus_end: 'Fokus beendet', focus_done: 'erledigt',
+    wplace: 'Wetter-Ort', wplace_removed: 'Wetter-Ort entfernt', news: 'Nachrichten', off: 'aus',
+    units: { days: 'Tage', weeks: 'Wochen', months: 'Monate', years: 'Jahre' },
+    kinds: { ziel: 'Ziel', routine: 'Routine', hobby: 'Hobby', kind: 'Kind', tier: 'Tier', ort: 'Ort', projekt: 'Projekt' },
+    fields: { name: 'Name', birthday: 'dein Geburtstag', about_me: 'Persönliches', assistant_name: 'mein Name', persona: 'Persönlichkeit', assistant_gender: 'mein Geschlecht', user_gender: 'dein Geschlecht', language: 'Sprache', location_name: 'Wohnort', tz: 'Zeitzone', brief_time: 'Brief-Uhrzeit', news_topics: 'News-Themen', daily_schedule: 'Tagesablauf', notes: 'Notizen' },
+  },
+  en: {
+    todo: 'Task', todo_changed: 'Task changed', done: 'Done', reopened: 'Reopened', todo_deleted: 'Task deleted', due: 'due', today: 'today',
+    person: 'Person', person_removed: 'Person removed', birthday: 'birthday', entry: 'Entry', removed: 'Removed',
+    recurring: 'Recurring', every: 'every', next: 'next', recurring_removed: 'Recurring task removed', routine_changed: 'Routine changed',
+    holiday: 'Occasion', holiday_removed: 'Occasion removed', trip: 'Trip', trip_removed: 'Trip removed', profile: 'Profile',
+    remembered: 'Noted', progress: 'Progress', forgotten: 'Forgotten', event: 'Event', event_changed: 'Event changed', event_deleted: 'Event deleted',
+    reminder: 'Reminder', reminder_deleted: 'Reminder deleted', focus: 'Focus', focus_ask: (m) => `I'll check in after ${m} min`, focus_end: 'Focus ended', focus_done: 'done',
+    wplace: 'Weather place', wplace_removed: 'Weather place removed', news: 'News', off: 'off',
+    units: { days: 'days', weeks: 'weeks', months: 'months', years: 'years' },
+    kinds: { ziel: 'Goal', routine: 'Routine', hobby: 'Hobby', kind: 'Child', tier: 'Pet', ort: 'Place', projekt: 'Project' },
+    fields: { name: 'name', birthday: 'your birthday', about_me: 'about you', assistant_name: 'my name', persona: 'personality', assistant_gender: 'my gender', user_gender: 'your gender', language: 'language', location_name: 'location', tz: 'time zone', brief_time: 'brief time', news_topics: 'news topics', daily_schedule: 'daily schedule', notes: 'notes' },
+  },
+  pt: {
+    todo: 'Tarefa', todo_changed: 'Tarefa alterada', done: 'Feito', reopened: 'Reaberta', todo_deleted: 'Tarefa eliminada', due: 'até', today: 'hoje',
+    person: 'Pessoa', person_removed: 'Pessoa removida', birthday: 'aniversário', entry: 'Entrada', removed: 'Removido',
+    recurring: 'Recorrente', every: 'a cada', next: 'próxima vez', recurring_removed: 'Tarefa recorrente removida', routine_changed: 'Rotina alterada',
+    holiday: 'Festa', holiday_removed: 'Festa removida', trip: 'Viagem', trip_removed: 'Viagem removida', profile: 'Perfil',
+    remembered: 'Anotado', progress: 'Progresso', forgotten: 'Esquecido', event: 'Evento', event_changed: 'Evento alterado', event_deleted: 'Evento eliminado',
+    reminder: 'Lembrete', reminder_deleted: 'Lembrete eliminado', focus: 'Foco', focus_ask: (m) => `pergunto daqui a ${m} min`, focus_end: 'Foco terminado', focus_done: 'feito',
+    wplace: 'Local do tempo', wplace_removed: 'Local do tempo removido', news: 'Notícias', off: 'desligadas',
+    units: { days: 'dias', weeks: 'semanas', months: 'meses', years: 'anos' },
+    kinds: { ziel: 'Objetivo', routine: 'Rotina', hobby: 'Hobby', kind: 'Filho/a', tier: 'Animal', ort: 'Lugar', projekt: 'Projeto' },
+    fields: { name: 'nome', birthday: 'o teu aniversário', about_me: 'sobre ti', assistant_name: 'o meu nome', persona: 'personalidade', assistant_gender: 'o meu género', user_gender: 'o teu género', language: 'idioma', location_name: 'local', tz: 'fuso horário', brief_time: 'hora do resumo', news_topics: 'temas de notícias', daily_schedule: 'rotina diária', notes: 'notas' },
+  },
+};
+/** ISO-Datum für die Anzeige: TT.MM.JJJJ (de/pt) bzw. DD/MM/YYYY (en-GB). Teilangaben (MM-DD) bleiben lesbar. */
+function showDate(d, lang) {
+  const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return lang === 'en' ? `${m[3]}/${m[2]}/${m[1]}` : `${m[3]}.${m[2]}.${m[1]}`;
+  const md = String(d || '').match(/^(?:--)?(\d{2})-(\d{2})$/);
+  if (md) return lang === 'en' ? `${md[2]}/${md[1]}` : `${md[2]}.${md[1]}.`;
+  return d || '';
+}
 /** Kurze, ehrliche Beschreibung einer erfolgreichen Änderung (für die Anzeige unter der Antwort). null = nur gelesen. */
-export function describeAction(name, input = {}, out = {}) {
+export function describeAction(name, input = {}, out = {}, lang = 'de') {
   const i = input, o = out || {};
+  const t = ACT[lang] || ACT.de;
+  const D = (d) => showDate(d, lang);
+  const kind = (k) => (k ? t.kinds[k] || k.charAt(0).toUpperCase() + k.slice(1) : t.entry);
   switch (name) {
-    case 'add_todo': return `Aufgabe: ${i.title}${i.due || i.time ? ` (fällig ${i.due || 'heute'}${i.time ? ` ${i.time}` : ''})` : ''}`;
-    case 'update_todo': return `Aufgabe geändert: ${o.title || ''}`;
-    case 'complete_todo': return `Erledigt: ${o.title || ''}`;
-    case 'reopen_todo': return `Wieder offen: ${o.title || ''}`;
-    case 'delete_todo': return 'Aufgabe gelöscht';
-    case 'upsert_person': return `Person: ${i.name}${i.birthday ? ` (Geburtstag ${i.birthday})` : ''}`;
-    case 'remove_person': return `Person entfernt: ${i.name}`;
-    case 'upsert_entity': return `${i.kind ? i.kind.charAt(0).toUpperCase() + i.kind.slice(1) : 'Eintrag'}: ${i.name}`;
-    case 'remove_entity': return `Entfernt: ${i.name}`;
-    case 'add_recurring': return `Wiederkehrend: ${i.title} (alle ${i.every} ${U[i.unit] || i.unit}, nächstes Mal ${i.next_due})`;
-    case 'complete_recurring': return `Erledigt: ${o.title || ''}, nächstes Mal ${o.next_due || ''}`;
-    case 'remove_recurring': return 'Wiederkehrende Aufgabe entfernt';
-    case 'update_recurring': return `Routine geändert: ${o.title || ''}`;
-    case 'upsert_holiday': return `Fest: ${i.name} (${i.date})`;
-    case 'remove_holiday': return `Fest entfernt: ${i.name}`;
-    case 'upsert_trip': return `Reise: ${i.title} (${i.start})`;
-    case 'remove_trip': return `Reise entfernt: ${i.title}`;
-    case 'update_profile': return `Profil: ${Object.keys(i).map((k) => ({ name: 'Name', birthday: 'dein Geburtstag', about_me: 'Persönliches', assistant_name: 'mein Name', persona: 'Persönlichkeit', assistant_gender: 'weiblich/männlich', language: 'Sprache', location_name: 'Wohnort', tz: 'Zeitzone', brief_time: 'Brief-Uhrzeit', news_topics: 'News-Themen', daily_schedule: 'Tagesablauf', notes: 'Notizen' }[k] || k)).join(', ')}`;
-    case 'remember': return `Gemerkt: ${i.text}`;
-    case 'log_goal_progress': return `Fortschritt: ${o.name || i.name}`;
-    case 'forget': return 'Vergessen';
-    case 'calendar_create': return `Termin: ${i.title} (${i.date}${i.start ? ` ${i.start}` : ''})`;
-    case 'calendar_update': return `Termin geändert: ${o.title || ''}`;
-    case 'calendar_delete': return `Termin gelöscht: ${o.title || ''}`;
-    case 'set_reminder': return `Erinnerung: ${i.text} (${o.date} ${i.time})`;
-    case 'cancel_reminder': return `Erinnerung gelöscht: ${o.text || ''}`;
-    case 'start_focus': return `Fokus: ${i.task} (ich frage nach ${i.minutes || 45} Min. nach)`;
-    case 'end_focus': return `Fokus beendet${o.done ? ': erledigt' : ''}`;
-    case 'add_weather_place': return `Wetter-Ort: ${o.name || i.location_name}`;
-    case 'remove_weather_place': return `Wetter-Ort entfernt: ${o.name || i.location_name}`;
-    case 'set_news': return `Nachrichten: ${o.enabled?.join(', ') || 'aus'}`;
+    case 'add_todo': return `${t.todo}: ${i.title}${i.due || i.time ? ` (${t.due} ${i.due ? D(i.due) : t.today}${i.time ? ` ${i.time}` : ''})` : ''}`;
+    case 'update_todo': return `${t.todo_changed}: ${o.title || ''}`;
+    case 'complete_todo': return `${t.done}: ${o.title || ''}`;
+    case 'reopen_todo': return `${t.reopened}: ${o.title || ''}`;
+    case 'delete_todo': return t.todo_deleted;
+    case 'upsert_person': return `${t.person}: ${i.name}${i.birthday ? ` (${t.birthday} ${D(i.birthday)})` : ''}`;
+    case 'remove_person': return `${t.person_removed}: ${i.name}`;
+    case 'upsert_entity': return `${kind(i.kind)}: ${i.name}`;
+    case 'remove_entity': return `${t.removed}: ${i.name}`;
+    case 'add_recurring': return `${t.recurring}: ${i.title} (${t.every} ${i.every} ${t.units[i.unit] || i.unit}, ${t.next} ${D(i.next_due)})`;
+    case 'complete_recurring': return `${t.done}: ${o.title || ''}, ${t.next} ${D(o.next_due)}`;
+    case 'remove_recurring': return t.recurring_removed;
+    case 'update_recurring': return `${t.routine_changed}: ${o.title || ''}`;
+    case 'upsert_holiday': return `${t.holiday}: ${i.name} (${D(i.date)})`;
+    case 'remove_holiday': return `${t.holiday_removed}: ${i.name}`;
+    case 'upsert_trip': return `${t.trip}: ${i.title} (${D(i.start)})`;
+    case 'remove_trip': return `${t.trip_removed}: ${i.title}`;
+    case 'update_profile': return `${t.profile}: ${Object.keys(i).map((k) => t.fields[k] || k).join(', ')}`;
+    case 'remember': return `${t.remembered}: ${i.text}`;
+    case 'log_goal_progress': return `${t.progress}: ${o.name || i.name}`;
+    case 'forget': return t.forgotten;
+    case 'calendar_create': return `${t.event}: ${i.title} (${D(i.date)}${i.start ? ` ${i.start}` : ''})`;
+    case 'calendar_update': return `${t.event_changed}: ${o.title || ''}`;
+    case 'calendar_delete': return `${t.event_deleted}: ${o.title || ''}`;
+    case 'set_reminder': return `${t.reminder}: ${i.text} (${D(o.date)} ${i.time})`;
+    case 'cancel_reminder': return `${t.reminder_deleted}: ${o.text || ''}`;
+    case 'start_focus': return `${t.focus}: ${i.task} (${t.focus_ask(i.minutes || 45)})`;
+    case 'end_focus': return `${t.focus_end}${o.done ? `: ${t.focus_done}` : ''}`;
+    case 'add_weather_place': return `${t.wplace}: ${o.name || i.location_name}`;
+    case 'remove_weather_place': return `${t.wplace_removed}: ${o.name || i.location_name}`;
+    case 'set_news': return `${t.news}: ${o.enabled?.join(', ') || t.off}`;
     default: return null;
   }
 }
