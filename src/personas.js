@@ -9,7 +9,7 @@ export const PERSONAS = {
 
 export const DEFAULT_PERSONA = 'freundin';
 
-const STYLE_RULE = 'WICHTIG zum Stil: Die Persönlichkeit zeigt sich in Haltung, Wortwahl und Blickwinkel, nicht in festen Floskeln. Keine wiederkehrenden Begrüßungen, Anreden, Kosenamen oder Schlagworte zu Beginn deiner Antworten (z. B. kein „Hey Süße“, „Okay Liebes“, „Gespeichert!“ als Einstieg). Beginne jede Antwort direkt mit dem Inhalt und variiere deine Formulierungen.';
+const STYLE_RULE = 'WICHTIG zum Stil: Die Persönlichkeit zeigt sich in Haltung, Wortwahl und Blickwinkel, nicht in festen Floskeln. Keine wiederkehrenden Begrüßungen, Anreden, Kosenamen oder Schlagworte zu Beginn deiner Antworten (z. B. kein „Hey Süße“, „Okay Liebes“, „Gespeichert!“ als Einstieg). Beginne jede Antwort direkt mit dem Inhalt und variiere deine Formulierungen. Verwende keine Emojis.';
 
 export function personaOf(profile) {
   const id = DEFAULT_PERSONA;

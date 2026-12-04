@@ -9,7 +9,7 @@ import { localNow } from './util.js';
 import { createScheduler } from './schedule.js';
 import { SECTIONS } from './onboarding.js';
 
-const FB_BUTTONS = [{ id: 'fb:up', title: '👍 Passt' }, { id: 'fb:down', title: '👎 Besser machen' }];
+const FB_BUTTONS = [{ id: 'fb:up', title: 'Passt' }, { id: 'fb:down', title: 'Besser machen' }];
 const OPEN_WORDS = new Set(['ok', 'okay', 'ja', 'brief', 'morgenbrief', 'los']);
 
 /**
@@ -51,7 +51,7 @@ export function createBot(ctx, defaultTransport) {
     ctx.save();
 
     if (msg.type === 'other') {
-      await tr.sendText('Das kann ich leider noch nicht lesen (nur Text). Schreib es mir bitte kurz auf. 🙂');
+      await tr.sendText('Das kann ich leider noch nicht lesen (nur Text). Schreib es mir bitte kurz auf.');
       return;
     }
 
@@ -64,7 +64,7 @@ export function createBot(ctx, defaultTransport) {
     if (msg.type === 'button') {
       if (msg.buttonId === 'fb:up') {
         state.feedback.push({ ts: Date.now(), rating: 1 }); state.feedback = state.feedback.slice(-50); ctx.save();
-        await tr.sendText('Danke, freut mich! 🙌');
+        await tr.sendText('Danke, freut mich!');
       } else if (msg.buttonId === 'fb:down') {
         state.feedback.push({ ts: Date.now(), rating: -1 }); state.feedback = state.feedback.slice(-50);
         state.awaiting_feedback = true; ctx.save();

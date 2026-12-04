@@ -34,7 +34,7 @@ test('Uhrzeit-Erinnerung: wird gespeichert, zur Zeit gepusht, nur einmal', async
   await tick(); await tick();
   const rem = t.sent.filter((s) => s.t.includes('Hühnerstall'));
   assert.equal(rem.length, 1);
-  assert.equal(rem[0].push.title, '⏰ Erinnerung'); assert.equal(rem[0].push.body, 'Hühnerstall');
+  assert.equal(rem[0].push.title, 'Erinnerung'); assert.equal(rem[0].push.body, 'Hühnerstall');
   assert.match(ctx.state.history.at(-1).content, /Erinnerung: Hühnerstall/);
 });
 
@@ -86,7 +86,7 @@ test('IPMA: nur Madeira-Gebiete, nicht grün, nicht abgelaufen; Push nur bei neu
   globalThis.fetch = async () => ({ ok: true, json: async () => raw });
   const t = tr(); const tick = createScheduler(ctx, t);
   await tick();
-  assert.equal(t.sent.length, 1); assert.equal(t.sent[0].push.title, '⚠️ Warnung Gelb: Regen');
+  assert.equal(t.sent.length, 1); assert.equal(t.sent[0].push.title, 'Warnung Gelb: Regen');
   assert.equal(ctx.state.current_warnings.length, 1);
 });
 
@@ -193,7 +193,7 @@ test('Fällige Aufgaben: Uhrzeit einzeln, Rest als ein Sammel-Hinweis, je einmal
   ctx.state.profile.due_notify_time = earlier;
   const t = tr(); const tick = createScheduler(ctx, t);
   await tick(); await tick();
-  const timed = t.sent.filter((s) => s.push?.title === '📋 Jetzt dran');
+  const timed = t.sent.filter((s) => s.push?.title === 'Jetzt dran');
   const digest = t.sent.filter((s) => s.push?.tag === 'due');
   assert.equal(timed.length, 1); assert.equal(timed[0].push.body, 'Zahnarzt anrufen');
   assert.equal(digest.length, 1);

@@ -206,11 +206,25 @@ test('brief: ausgelassene Termine/Aufgaben von heute werden ergänzt', async () 
   const { ensureComplete } = await import('../src/brief.js');
   const today = { events: [{ title: 'PAKET abholen', line: '09:30 PAKET abholen' }, { title: 'Mittagessen mit Sam', line: '13:30 Mittagessen mit Sam' }],
     todos: [{ title: 'Zahnarzt-Termin ausmachen', line: 'Zahnarzt-Termin ausmachen' }, { title: 'Vermieter-Mail nachhaken', line: 'Vermieter-Mail nachhaken' }],
-    routines: [{ title: 'Hühnerstall ausmisten', line: '↻ Hühnerstall ausmisten' }] };
+    routines: [{ title: 'Hühnerstall ausmisten', line: '[routine] Hühnerstall ausmisten' }] };
   const text = '*Termine heute*\n- 09:30 Paket abholen\n- 13:30 Mittagessen mit Sam in der Stadt\n*Aufgaben heute*\n- Zahnarzt Termin ausmachen';
   const out = ensureComplete(text, today);
-  assert.match(out, /\*➕ Außerdem heute\*\n- Vermieter-Mail nachhaken\n- ↻ Hühnerstall ausmisten$/);
+  assert.match(out, /\[extra\]\n- Vermieter-Mail nachhaken\n- \[routine\] Hühnerstall ausmisten$/);
   assert.equal(ensureComplete(out, today), out, 'nichts doppelt');
+});
+
+test('brief: Kennungen im Text zählen als erwähnt, auch wenn der Titel ganz anders formuliert ist', async () => {
+  const { ensureComplete } = await import('../src/brief.js');
+  const today = { events: [], routines: [{ ref: 'r1', title: 'Großeinkauf', line: '[routine] Großeinkauf {r1}' }], todos: [{ ref: 'a2', title: 'Pack for the overnight stay', line: '[aufgabe] Pack for the overnight stay {a2}' }] };
+  const text = '[plan]\n- 09:00 [routine] Supermarkt und Wäsche {r1}\n- 14:00 [aufgabe] Packen fürs Wochenende {a2}';
+  assert.equal(ensureComplete(text, today), text);
+});
+
+test('brief: umformulierte Aufgabe gilt als erwähnt (kein doppeltes „Außerdem heute“)', async () => {
+  const { ensureComplete } = await import('../src/brief.js');
+  const today = { events: [], routines: [], todos: [{ title: 'Tropocal cafe 6,7 euro zahlen', line: '[aufgabe] [!] Tropocal cafe 6,7 euro zahlen' }] };
+  const text = '[plan] Tagesplan\n- 09:00 [aufgabe] [!] Tropocal Café bezahlen (6,70 €) @ Funchal';
+  assert.equal(ensureComplete(text, today), text);
 });
 
 test('brief: abgeschnittene Antwort wird fortgesetzt, fehlende Nachrichten werden nachgeliefert', async () => {

@@ -3,7 +3,7 @@
 
 const S = {
   en: {
-    home: '/about', how: 'How it works', features: 'Features', about: 'About me', legal: 'Privacy & terms', support: 'Support',
+    home: '/', how: 'How it works', features: 'Features', about: 'About me', legal: 'Privacy & terms', support: 'Support',
     menu: 'Menu', close: 'Close', signin: 'Sign in', open: 'Open app', invite: 'Ask for an invite', nav: 'Main',
     g_app: 'Mein Tag', g_help: 'Help', g_legal: 'Legal', g_more: 'More',
     privacy_p: 'Privacy Policy', terms_p: 'Terms of Use', ds_p: 'Datenschutz (Deutsch)', source: 'Source code', liltracky: 'LilTracky: time tracking',
@@ -14,7 +14,7 @@ const S = {
     net: 'That didn’t work. Please check your connection.',
   },
   de: {
-    home: '/ueber', how: 'So funktioniert’s', features: 'Funktionen', about: 'Über mich', legal: 'Datenschutz & Bedingungen', support: 'Support',
+    home: '/?lang=de', how: 'So funktioniert’s', features: 'Funktionen', about: 'Über mich', legal: 'Datenschutz & Bedingungen', support: 'Support',
     menu: 'Menü', close: 'Schließen', signin: 'Anmelden', open: 'App öffnen', invite: 'Einladung anfragen', nav: 'Hauptmenü',
     g_app: 'Mein Tag', g_help: 'Hilfe', g_legal: 'Rechtliches', g_more: 'Mehr',
     privacy_p: 'Datenschutzerklärung', terms_p: 'Nutzungsbedingungen (Englisch)', ds_p: 'Privacy Policy (English)', source: 'Quellcode', liltracky: 'LilTracky: Zeiterfassung',
@@ -27,7 +27,7 @@ const S = {
 
 // Wohin die Sprachwahl auf jeder Seite führt
 const SWITCH = {
-  home: { en: '/about', de: '/ueber' },
+  home: { en: '/?lang=en', de: '/?lang=de' },
   privacy: { en: '/privacy', de: '/datenschutz' },
   terms: { en: '/terms?lang=en', de: '/terms?lang=de' },
   support: { en: '/support?lang=en', de: '/support?lang=de' },
@@ -98,7 +98,7 @@ const SITE_JS = `
   // Sprache: auf der Startseite unter / per ?lang, sonst die passende Seite
   $('lang').addEventListener('change', (e) => {
     const o = e.target.selectedOptions[0];
-    location.href = location.pathname === '/' ? '/?lang=' + o.value + location.hash : o.dataset.href;
+    location.href = o.dataset.href + (o.dataset.href.startsWith('/?') ? location.hash : '');
   });
   // Mobiles Menü
   const mb = $('menu-btn'), menu = $('menu');
@@ -123,17 +123,17 @@ const SITE_JS = `
     try {
       const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: $('lg-user').value.trim(), password: $('lg-pass').value }) });
       const j = await r.json().catch(() => ({}));
-      if (r.ok) { location.href = '/'; return; }
+      if (r.ok) { location.href = '/app'; return; }
       err.textContent = CFG.errs[j.error] || j.error || CFG.net;
     } catch { err.textContent = CFG.net; }
     btn.disabled = false; btn.textContent = CFG.btn;
   });
   if (new URLSearchParams(location.search).has('login')) openLogin();
-  // Schon angemeldet? Dann „App öffnen“ statt „Anmelden“ (unter / einmal neu laden, falls das Cookie beim Aufruf von außen fehlte)
+  // Schon angemeldet? Dann „App öffnen“ statt „Anmelden“. Als installierte App (Startbildschirm) direkt in die App.
   fetch('/api/session').then((r) => r.json()).then((j) => {
     if (!j.authed) return;
-    if (location.pathname === '/' && !sessionStorage.getItem('mt_reloaded')) { sessionStorage.setItem('mt_reloaded', '1'); location.reload(); return; }
-    si.textContent = CFG.open; si.href = '/'; si.dataset.authed = '1';
+    if (location.pathname === '/' && matchMedia('(display-mode: standalone)').matches) { location.replace('/app'); return; }
+    si.textContent = CFG.open; si.href = '/app'; si.dataset.authed = '1';
   }).catch(() => {});
   // Startseite: Menüpunkt des sichtbaren Abschnitts markieren
   const secs = ['how', 'features', 'about'].map((id) => document.getElementById(id)).filter(Boolean);

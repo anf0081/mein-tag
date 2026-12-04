@@ -6,10 +6,21 @@ import { advanceRecurring } from './signals.js';
 const API = 'https://tasks.googleapis.com/tasks/v1';
 
 // Anzeige-Markierungen, die nur in der Google-Liste „Heute“ stehen dürfen, nie im gespeicherten Titel
-const MARKER = /^\s*↻\s*|\s*\(überfällig\)\s*$|\s*·\s*\d{1,2}:\d{2}\s*$/;
+// Namen der beiden Google-Listen und die Markierung für Überfälliges je Sprache
+export const LIST_NAMES = {
+  de: { all: 'Alle Aufgaben', today: 'Heute', overdue: 'überfällig' },
+  en: { all: 'All tasks', today: 'Today', overdue: 'overdue' },
+  pt: { all: 'Todas as tarefas', today: 'Hoje', overdue: 'em atraso' },
+  es: { all: 'Todas las tareas', today: 'Hoy', overdue: 'atrasada' },
+  fr: { all: 'Toutes les tâches', today: 'Aujourd’hui', overdue: 'en retard' },
+  it: { all: 'Tutte le attività', today: 'Oggi', overdue: 'in ritardo' },
+};
+export const listNames = (lang) => LIST_NAMES[lang] || LIST_NAMES.en;
+const OVERDUE = Object.values(LIST_NAMES).map((x) => x.overdue).join('|');
+const MARKER = new RegExp(`^\\s*↻\\s*|\\s*\\((?:${OVERDUE})\\)\\s*$|\\s*·\\s*\\d{1,2}:\\d{2}\\s*$`, 'i');
 export const hasMarker = (t) => MARKER.test(String(t || ''));
 export function cleanTitle(t) {
-  return String(t || '').replace(/^\s*↻\s*/, '').replace(/\s*\(überfällig\)\s*$/i, '').replace(/\s*·\s*\d{1,2}:\d{2}\s*$/, '').trim();
+  return String(t || '').replace(/^\s*↻\s*/, '').replace(new RegExp(`\\s*\\((?:${OVERDUE})\\)\\s*$`, 'i'), '').replace(/\s*·\s*\d{1,2}:\d{2}\s*$/, '').trim();
 }
 export const normTitle = (t) => cleanTitle(t).toLowerCase().replace(/\s+/g, ' ');
 
@@ -57,7 +68,7 @@ export function dedupeTodos(st) {
 export function createTaskSync(ctx) {
   const { env } = ctx;
   const isOn = () => !!(ctx.calendar?.googleConfigured ?? ctx.calendar?.configured) && env.GOOGLE_TASKS !== '0'; // Google Aufgaben nur mit Google-Verbindung
-  let listId = null, todayListId = null, running = null, again = false, timer = null;
+  let listId = null, todayListId = null, listName = null, todayListName = null, running = null, again = false, timer = null;
 
   async function g(p, opts = {}) {
     const r = await fetch(API + p, { ...opts, headers: { Authorization: `Bearer ${await ctx.calendar.accessToken()}`, 'Content-Type': 'application/json' } });
@@ -74,23 +85,25 @@ export function createTaskSync(ctx) {
     } while (page);
     return items;
   }
-  async function findOrCreateList(name, oldName = null) {
+  async function findOrCreateList(name, oldNames = []) {
     const lists = await all('/users/@me/lists');
     const found = lists.find((l) => l.title === name);
     if (found) return found.id;
-    // alte Liste umbenennen statt neu anlegen (behält alle Aufgaben und Verknüpfungen)
-    const old = oldName && lists.find((l) => l.title === oldName);
-    if (old) { await g(`/users/@me/lists/${encodeURIComponent(old.id)}`, { method: 'PATCH', body: JSON.stringify({ title: name }) }); console.log(`Google Aufgaben: Liste „${oldName}“ heißt jetzt „${name}“`); return old.id; }
+    // alte Liste umbenennen statt neu anlegen (behält alle Aufgaben und Verknüpfungen), z. B. nach einem Sprachwechsel
+    const old = lists.find((l) => [].concat(oldNames || []).includes(l.title));
+    if (old) { await g(`/users/@me/lists/${encodeURIComponent(old.id)}`, { method: 'PATCH', body: JSON.stringify({ title: name }) }); console.log(`Google Aufgaben: Liste „${old.title}“ heißt jetzt „${name}“`); return old.id; }
     return (await g('/users/@me/lists', { method: 'POST', body: JSON.stringify({ title: name }) })).id;
   }
   async function ensureList() {
     // „Mein Tag“ war früher der Standard (auch in .env.example) – dann gilt der neue Name und die alte Liste wird umbenannt
     const custom = env.GOOGLE_TASKLIST && env.GOOGLE_TASKLIST.trim() !== 'Mein Tag' ? env.GOOGLE_TASKLIST.trim() : null;
-    if (!listId) listId = await findOrCreateList(custom || 'Alle Aufgaben', custom ? null : 'Mein Tag');
+    const name = custom || listNames(ctx.state.profile?.language).all;
+    if (!listId || listName !== name) { listId = await findOrCreateList(name, custom ? [] : ['Mein Tag', ...Object.values(LIST_NAMES).map((x) => x.all)]); listName = name; }
     return listId;
   }
   async function ensureTodayList() {
-    if (!todayListId) todayListId = await findOrCreateList(env.GOOGLE_TODAY_LIST || 'Heute');
+    const name = env.GOOGLE_TODAY_LIST || listNames(ctx.state.profile?.language).today;
+    if (!todayListId || todayListName !== name) { todayListId = await findOrCreateList(name, env.GOOGLE_TODAY_LIST ? [] : Object.values(LIST_NAMES).map((x) => x.today)); todayListName = name; }
     return todayListId;
   }
 
@@ -142,7 +155,7 @@ export function createTaskSync(ctx) {
     }
     // 2. Soll-Zustand
     const want = {};
-    for (const t of st.todos.filter((x) => !x.done && x.due && x.due <= today)) want[`todo:${t.id}`] = { title: `${t.title}${t.time ? ` · ${t.time}` : ''}${t.due < today ? ' (überfällig)' : ''}`, notes: t.notes || '' };
+    for (const t of st.todos.filter((x) => !x.done && x.due && x.due <= today)) want[`todo:${t.id}`] = { title: `${t.title}${t.time ? ` · ${t.time}` : ''}${t.due < today ? ` (${listNames(st.profile?.language).overdue})` : ''}`, notes: t.notes || '' };
     for (const r of st.recurring.filter((x) => x.next_due <= today)) want[`rec:${r.id}:${r.next_due}`] = { title: `↻ ${r.title}`, notes: r.notes || '' };
     // 3. Überflüssiges entfernen (erledigt, verschoben, abgehakt)
     for (const [key, gid] of Object.entries(map.items)) {
@@ -176,6 +189,18 @@ export function createTaskSync(ctx) {
       tombstone(st, id);
     }
     st.gtask_deletes = [];
+    // 2a. Nach dem Trennen und neu Verbinden haben lokale Aufgaben keine Google-Verknüpfung mehr: vor dem Hochladen
+    //     mit vorhandenen Google-Aufgaben gleichen Namens verknüpfen, statt sie ein zweites Mal anzulegen
+    const unlinked = st.todos.filter((x) => x.dirty && !x.gtask_id && !x.done);
+    if (unlinked.length) {
+      const before = await all(`/lists/${L}/tasks?showCompleted=true&showHidden=true`);
+      const taken = new Set(st.todos.map((x) => x.gtask_id).filter(Boolean));
+      for (const t of unlinked) {
+        const nt = normTitle(t.title);
+        const r = before.find((x) => !x.deleted && !taken.has(x.id) && x.title?.trim() && normTitle(x.title) === nt && x.status !== 'completed');
+        if (r) { t.gtask_id = r.id; taken.add(r.id); }
+      }
+    }
     // 2. Lokale Änderungen hochladen
     for (const t of st.todos.filter((x) => x.dirty)) {
       let r;

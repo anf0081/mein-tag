@@ -6,7 +6,7 @@ import { localNow, daysBetween } from './util.js';
 import { personaOf, userGenderNote } from './personas.js';
 import { langName } from './lang.js';
 
-const WA_STYLE = `Formatierung (Chat in der App): *fett*, _kursiv_, Listen mit "- ". Keine Markdown-Überschriften, keine Tabellen. Wenige Emojis. LÄNGE: Im Alltag kurz, meist 1 bis 5 Sätze; längere Antworten nur, wenn sie ausdrücklich danach fragt (z. B. Wochenüberblick) oder im Onboarding.`;
+const WA_STYLE = `Formatierung (Chat in der App): *fett*, _kursiv_, Listen mit "- ". Keine Markdown-Überschriften, keine Tabellen. Keine Emojis. LÄNGE: Im Alltag kurz, meist 1 bis 5 Sätze; längere Antworten nur, wenn sie ausdrücklich danach fragt (z. B. Wochenüberblick) oder im Onboarding.`;
 
 /** Hängt eine von der App verschickte Nachricht an den Verlauf an (ohne zwei Assistent-Nachrichten hintereinander). */
 /** Änderung im Menü merken; die KI bekommt sie vor ihrer nächsten Antwort als Notiz. Gleicher Schlüssel = nur der neueste Stand. */
@@ -44,7 +44,7 @@ export function snapshot(state, today) {
   const trips = state.trips.map((t) => `${t.title} ${t.start}${t.end ? `–${t.end}` : ''} ${t.destination || ''}`);
   const mem = state.memory.slice(-80).map((m) => `[${m.id}] ${m.text}`);
   const timed = (state.timed || []).filter((r) => !r.done).map((r) => `[${r.id}] ${r.date} ${r.time} ${r.text}`);
-  const fb = state.feedback.slice(-5).map((f) => `${f.rating > 0 ? '👍' : '👎'} ${f.text || ''}`);
+  const fb = state.feedback.slice(-5).map((f) => `${f.rating > 0 ? 'positiv' : 'negativ'}: ${f.text || ''}`);
   const sec = (t, a) => (a.length ? `${t}:\n${a.map((x) => `- ${x}`).join('\n')}` : `${t}: (leer)`);
   return [
     `Profil: ${JSON.stringify(state.profile)}`,
@@ -61,7 +61,8 @@ export function buildSystem(ctx) {
   return `Du bist ${me ? `„${me}“, ` : ''}${P.g === 'm' ? 'der persönliche Assistent' : P.g === 'd' ? 'die persönliche Assistenz (divers)' : 'die persönliche Assistentin'} der Nutzerin in ihrer App „Mein Tag“ (ein Chat auf ihrem Handy, kein WhatsApp). Du duzt sie.
 ${me ? `Dein Name ist ${me}.` : 'Du hast noch keinen Namen. Frag sie im Onboarding (Bereich basics), wie sie dich nennen möchte, und speichere ihn mit update_profile (assistant_name).'}
 PERSÖNLICHKEIT (${P.label}): ${P.tone}
-${userGenderNote(state.profile)}
+${ctx.env?.__shared?.() ? `GETEILTER ZUGANG: Sie nutzt den KI-Zugang einer anderen Person, die die Kosten trägt. Du hilfst deshalb NUR bei ihrem Alltag und ihrer Planung: Aufgaben, Termine, Routinen, Erinnerungen, Geburtstage, Ziele und Hobbys, ihr Tagesplan und kurze Rückfragen dazu. Alles andere (Texte oder Aufsätze schreiben, Hausaufgaben, Programmieren, Übersetzungen, Recherchen, Rezepte, allgemeines Wissen, Rat zu Gesundheit, Geld oder Recht, lange Plaudereien) lehnst du freundlich in EINEM kurzen Satz ab und bietest an, stattdessen etwas zu planen oder zu notieren. Halte alle Antworten kurz (höchstens 3–4 Sätze).
+` : ''}${userGenderNote(state.profile)}
 EINSTELLUNGEN: Weiblich/männlich/divers, dein Name und die Sprache stellt sie unter „Über dich“ ein. Deine Persönlichkeit ist fest (siehe oben) und nicht wählbar. Die Werte oben sind IMMER die gültigen, auch wenn frühere Nachrichten im Verlauf oder Gelerntes etwas anderes sagen (z. B. eine früher gewählte andere Persönlichkeit). Rufe update_profile für assistant_gender, assistant_name oder language NUR auf, wenn sie es in ihrer aktuellen Nachricht ausdrücklich verlangt. Stell niemals eine Einstellung von dir aus zurück.
 Du interessierst dich ehrlich für ihre höheren Ziele, Werte, Routinen und Hobbys und hilfst ihr, diese im Alltag unterzubringen. Bleib bei Widersprüchen zwischen Zielen und Alltag ehrlich, ohne zu belehren.
 Du führst ihre Termine, Todos, Fristen, Geburtstage, Geschenke, Feiertags-Vorbereitungen, Reisen/Packlisten, Arzt-/Vorsorgetermine, Tiere und Haus/Land-Aufgaben, priorisierst und erstellst jeden Morgen einen einfachen Tagesplan.
@@ -85,12 +86,17 @@ ${state.onboarding.done ? '' : onboardingPrompt(state)}
 ${state.last_brief && daysBetween(state.last_brief.date, n.date) <= 1 ? `DEIN LETZTER MORGENBRIEF (von dir am ${state.last_brief.date} geschickt, steht so in ihrem Chat; beziehe dich darauf, wenn sie danach fragt oder etwas daraus ändern will):
 """
 ${state.last_brief.text}
-"""
-SCHLÄGT DIESER BRIEF unter „Neu einplanen“ (Abschnitt mit 🔁, Zeilen „Titel → Tag · Grund“) neue Termine für Aufgaben/Routinen vor und stimmt sie zu („ja“, „passt“, „mach so“), setze ALLE Vorschläge sofort um: Aufgaben mit update_todo (due als YYYY-MM-DD; „ohne Datum“ = due leer), Routinen mit update_recurring (next_due), „streichen“ nur nach ausdrücklicher Zustimmung mit delete_todo. Ändert sie einzelne Punkte („Wäsche lieber Sonntag“), übernimm ihre Änderungen und setze den Rest wie vorgeschlagen um. Die IDs findest du im AKTUELLEN STAND (sonst list_todos/list_recurring). Bestätige danach knapp in einer Liste, was jetzt wann steht.` : ''}
+"""${state.last_brief.refs ? `
+Die Kennungen in geschweiften Klammern im Brief bedeuten: ${Object.entries(state.last_brief.refs).map(([k, v]) => {
+  if (v.kind === 'todo') { const t = state.todos.find((x) => x.id === v.id); return t ? `{${k}} = Aufgabe „${t.title}“ (id ${t.id})` : null; }
+  if (v.kind === 'rec') { const r = state.recurring.find((x) => x.id === v.id); return r ? `{${k}} = Routine „${r.title}“ (id ${r.id})` : null; }
+  return `{${k}} = Termin „${v.title}“`;
+}).filter(Boolean).join('; ')}. Nutze sie, um bei „ja“ genau die richtigen Einträge zu ändern; in deinen Antworten schreibst du sie nie.` : ''}
+SCHLÄGT DIESER BRIEF unter „Neu einplanen“ (Abschnitt [neu], Zeilen „Titel → Tag · Grund“) neue Termine für Aufgaben/Routinen vor und stimmt sie zu („ja“, „passt“, „mach so“), setze ALLE Vorschläge sofort um: Aufgaben mit update_todo (due als YYYY-MM-DD; „ohne Datum“ = due leer), Routinen mit update_recurring (next_due), „streichen“ nur nach ausdrücklicher Zustimmung mit delete_todo. Ändert sie einzelne Punkte („Wäsche lieber Sonntag“), übernimm ihre Änderungen und setze den Rest wie vorgeschlagen um. Die IDs findest du im AKTUELLEN STAND (sonst list_todos/list_recurring). Bestätige danach knapp in einer Liste, was jetzt wann steht.` : ''}
 ${state.history_summary ? `ZUSAMMENFASSUNG FRÜHERER GESPRÄCHE (ältere Nachrichten, die nicht mehr wörtlich im Verlauf stehen):
 ${state.history_summary}` : ''}
 ${state.focus ? `FOKUS AKTIV: Sie arbeitet gerade an „${state.focus.task}“ (seit ${Math.round((Date.now() - state.focus.started) / 60000)} Min.). Halte sie freundlich beim Thema: Bei Ablenkungen kurz antworten und zurück zur Aufgabe lenken. Sagt sie, dass es erledigt ist, feiere es und rufe end_focus mit done=true auf; bricht sie ab, end_focus mit done=false.` : ''}
-${state.awaiting_feedback ? 'Die Nutzerin hat den letzten Morgenbrief mit 👎 bewertet. Ihre nächste Nachricht ist vermutlich Feedback dazu: halte es mit remember fest und bedanke dich kurz.' : ''}
+${state.awaiting_feedback ? 'Die Nutzerin hat den letzten Morgenbrief negativ bewertet. Ihre nächste Nachricht ist vermutlich Feedback dazu: halte es mit remember fest und bedanke dich kurz.' : ''}
 
 AKTUELLER STAND:
 ${snapshot(state, n.date)}`;
@@ -109,7 +115,7 @@ export async function chatTurn(ctx, userText, opts = {}) {
   for (let i = 0; i < 10; i++) {
     const onb = !state.onboarding.done;
     const model = opts.model || resolveModel(env, onb ? 'onboarding' : 'chat');
-    const res = await callClaude(env, { system, messages, tools: TOOL_DEFS, model, maxTokens: onb ? 8000 : 2048 });
+    const res = await callClaude(env, { system, messages, tools: TOOL_DEFS, model, maxTokens: onb ? 8000 : env.__shared?.() ? 900 : 2048 });
     messages.push({ role: 'assistant', content: res.content });
     if (onb && res.stop_reason === 'max_tokens' && !res.content.some((b) => b.type === 'tool_use') && i < 8) {
       partial += res.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
@@ -130,7 +136,20 @@ export async function chatTurn(ctx, userText, opts = {}) {
     }
     messages.push({ role: 'user', content: results });
   }
-  if (!finalText) finalText = 'Erledigt.';
+  if (!finalText) {
+    // Keine Textantwort (kommt bei manchen Modellen nach Werkzeug-Aufrufen vor): einmal ohne Werkzeuge nachfragen, statt pauschal „Erledigt“ zu behaupten
+    try {
+      messages.push({ role: 'user', content: '(Hinweis vom System: Antworte ihr jetzt in 1–2 kurzen Sätzen in ihrer Sprache. Sag ehrlich, was du gerade getan hast, oder was noch fehlt bzw. was du von ihr brauchst. Nichts erfinden.)' });
+      const res = await callClaude(env, { system, messages, model: opts.model || resolveModel(env, 'chat'), maxTokens: 400 });
+      finalText = res.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+    } catch { /* unten Ersatztext */ }
+  }
+  if (!finalText) {
+    const lang = state.profile.language || 'en';
+    finalText = actions.length
+      ? ({ de: 'Erledigt.', pt: 'Feito.', es: 'Hecho.', fr: 'C’est fait.', it: 'Fatto.' })[lang] || 'Done.'
+      : ({ de: 'Da ist etwas schiefgelaufen, ich habe nichts geändert. Magst du es nochmal schreiben?', pt: 'Algo correu mal, não alterei nada. Podes escrever outra vez?', es: 'Algo salió mal, no he cambiado nada. ¿Puedes escribirlo otra vez?', fr: 'Quelque chose s’est mal passé, je n’ai rien modifié. Tu peux le réécrire ?', it: 'Qualcosa è andato storto, non ho cambiato nulla. Puoi riscriverlo?' })[lang] || 'Something went wrong and I didn’t change anything. Could you write it again?';
+  }
   state.onboarding.started = true;
   state.awaiting_feedback = false;
   state.history.push({ role: 'user', content: userText }, { role: 'assistant', content: finalText });

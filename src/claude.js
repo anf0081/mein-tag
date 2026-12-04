@@ -40,6 +40,7 @@ export const setUsageHook = (fn) => { usageHook = fn; };
 
 export async function callClaude(env, { system, messages, tools, maxTokens = 2048, model }) {
   const useModel = model || resolveModel(env, 'chat');
+  if (typeof env?.__budget === 'function') env.__budget(); // geteilter Schlüssel: Tages-/Monatslimit
   const r = await fetch(endpoint(env), {
     method: 'POST',
     headers: { 'x-api-key': apiKey(env), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },

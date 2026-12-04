@@ -3,7 +3,7 @@ import { apiKey, provider, resolveModel } from './claude.js';
 import { createInstance } from './instance.js';
 import { createApp } from './app.js';
 
-const VERSION = 'v1.11.0';
+const VERSION = 'v1.14.0';
 const env = process.env;
 const dataFile = env.DATA_FILE || './data/state.json';
 const arg = (a) => process.argv.includes(a);
@@ -12,7 +12,7 @@ const arg = (a) => process.argv.includes(a);
 if (arg('--cli')) {
   const out = {
     noWindow: true,
-    sendText: async (t) => console.log(`\n🤖 ${t}\n`),
+    sendText: async (t) => console.log(`\n${t}\n`),
     sendButtons: async (b, btns) => console.log(`   [${btns.map((x) => `${x.id}=${x.title}`).join(' | ')}]`),
     sendTemplate: async () => {},
   };

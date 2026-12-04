@@ -31,7 +31,13 @@ export function createApp(env, { start = true } = {}) {
     const acc = accounts.get(id); if (!acc || acc.disabled) return null;
     const file = path.join(accounts.dataDirFor(id), 'state.json');
     const fresh = !fs.existsSync(file);
-    const inst = createInstance({ env: { ...gEnv, __googleClient: serverGoogleApp }, dataFile: file, vapid, id, oauth });
+    const sharedAi = () => {
+      const s = accounts.sharedAi(id); if (!s.enabled) return null;
+      const oa = owner.state.ai || {};
+      const keys = { anthropic: env.ANTHROPIC_API_KEY || oa.keys?.anthropic || null, deepseek: env.DEEPSEEK_API_KEY || oa.keys?.deepseek || null };
+      return { ...s, owner: { ai: { provider: oa.provider || (env.AI_PROVIDER || 'anthropic').toLowerCase(), models: oa.models || {} }, keys, name: owner.state.profile.name || null } };
+    };
+    const inst = createInstance({ env: { ...gEnv, __googleClient: serverGoogleApp }, dataFile: file, vapid, id, oauth, sharedAi });
     if (fresh) {
       if (init?.name) inst.state.profile.name = init.name;
       if (['de', 'en', 'es', 'fr', 'it', 'pt'].includes(init?.language)) inst.state.profile.language = init.language;

@@ -191,3 +191,21 @@ test('tasks: alte Liste „Mein Tag“ wird zu „Alle Aufgaben“ umbenannt, ni
   assert.equal(G.listByName('Alle Aufgaben'), 'Lold');
   assert.ok(ctx.state.todos.some((t) => t.title === 'Steuer'));
 });
+
+test('Trennen und neu verbinden: keine doppelten Aufgaben, weder in Google noch in der App', async () => {
+  const G = fakeGoogle();
+  const ctx = { env: { GOOGLE_TODAY: '0' }, state: deState(), save() {}, today: () => '2026-11-19', tz: () => 'Atlantic/Madeira',
+    calendar: { configured: true, accessToken: async () => 'tok' } };
+  const sync = createTaskSync(ctx); ctx.tasks = { scheduleSync() {} };
+  await executeTool('add_todo', { title: 'Steuer machen', due: '2026-11-25' }, ctx);
+  await executeTool('add_todo', { title: 'Regal reparieren' }, ctx);
+  await sync.syncOnce();
+  assert.equal(G.tasks.size, 2);
+  // wie POST /api/google/disconnect: Verknüpfungen lösen, offene Aufgaben als geändert markieren
+  for (const t of ctx.state.todos) { delete t.gtask_id; delete t.g_updated; if (!t.done) t.dirty = true; }
+  await sync.syncOnce();
+  await sync.syncOnce();
+  assert.equal(G.tasks.size, 2, 'in Google nichts doppelt');
+  assert.equal(ctx.state.todos.length, 2, 'in der App nichts doppelt');
+  assert.ok(ctx.state.todos.every((t) => t.gtask_id && !t.dirty));
+});

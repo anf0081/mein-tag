@@ -255,7 +255,7 @@ test('Englisch ist Standard für neue Konten; bestehende Daten ohne Sprache blei
   assert.equal(createStore(path.join(dir, 'pt.json')).state.profile.language, 'pt');
 });
 
-test('Startseite: ohne Anmeldung die Website, mit Einladungslink und angemeldet die App', async () => {
+test('Website unter /, App unter /app (Einladungslinks und Anmeldung führen in die App)', async () => {
   const { createApp } = await import('../src/app.js');
   const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mt-home-'));
@@ -268,11 +268,21 @@ test('Startseite: ohne Anmeldung die Website, mit Einladungslink und angemeldet 
     assert.match(anon, /id="login"/);
     const en = await (await fetch(`${base}/?lang=en`)).text();
     assert.match(en, /Your head is full/);
-    const inv = await (await fetch(`${base}/?invite=abc`)).text();
-    assert.match(inv, /id="composer"/);
+    const ab = await fetch(`${base}/about`, { redirect: 'manual' });
+    assert.equal(ab.status, 302); assert.equal(ab.headers.get('location'), '/?lang=en');
+    const ue = await fetch(`${base}/ueber`, { redirect: 'manual' });
+    assert.equal(ue.headers.get('location'), '/?lang=de');
+    assert.match(anon, /href="\/\?lang=de#how"|href="#how"/);
+    const old = await fetch(`${base}/?invite=abc`, { redirect: 'manual' });
+    assert.equal(old.headers.get('location'), '/app?invite=abc', 'alte Einladungslinks führen in die App');
+    assert.match(await (await fetch(`${base}/app?invite=abc`)).text(), /id="composer"/);
+    const noAuth = await fetch(`${base}/app`, { redirect: 'manual' });
+    assert.equal(noAuth.headers.get('location'), '/?login=1', 'ohne Anmeldung zum Anmeldefenster');
     const login = await fetch(`${base}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: 'pw-12345678' }) });
     const cookie = login.headers.get('set-cookie').split(';')[0];
-    const authed = await (await fetch(`${base}/`, { headers: { cookie } })).text();
-    assert.match(authed, /id="composer"/);
+    const app = await (await fetch(`${base}/app`, { headers: { cookie } })).text();
+    assert.match(app, /id="composer"/, 'angemeldet: App unter /app');
+    const home = await (await fetch(`${base}/`, { headers: { cookie } })).text();
+    assert.match(home, /Your head is full|Dein Kopf ist voll/, 'angemeldet: Website weiter unter /');
   } finally { app.stopAll?.(); app.server.close(); }
 });

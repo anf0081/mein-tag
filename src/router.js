@@ -3,6 +3,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { limiter, MIN_PASSWORD } from './accounts.js';
 import { pageLang } from './support.js';
+import { budgetOf } from './usage.js';
 
 export function createRouter({ env, owner, accounts, sessions, instances, startGuest, stopGuest, oauth, support }) {
   const loginIp = limiter(8, 10 * 60_000);       // Fehlversuche je IP
@@ -92,7 +93,7 @@ export function createRouter({ env, owner, accounts, sessions, instances, startG
     if (r === 'GET /api/google/callback') {
       const ent = oauth.get(url.searchParams.get('state') || '');
       const inst = !ent || ent.id === 'owner' ? owner : instances.get(ent.id);
-      if (!inst) { res.writeHead(302, { Location: '/?google=abgelaufen#profile', 'Cache-Control': 'no-store' }); return res.end(); }
+      if (!inst) { res.writeHead(302, { Location: '/app?google=abgelaufen#profile', 'Cache-Control': 'no-store' }); return res.end(); }
       return inst.handle(req, res, url, { authed: false });
     }
     if (r === 'GET /api/widget') {
@@ -103,9 +104,23 @@ export function createRouter({ env, owner, accounts, sessions, instances, startG
       }
       return json(res, 401, { error: 'unauthorized' });
     }
-    // Startseite: ohne Anmeldung die Website (Einladungs- und Passwort-Links öffnen weiter die App), angemeldet die App
-    if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html') && !sid && !url.searchParams.has('invite')) {
-      return owner.handle(req, res, new URL(`${pageLang(req, url) === 'de' ? '/ueber' : '/about'}${url.search}`, url));
+    // Website immer unter „/“ (auch angemeldet), die App unter „/app“
+    const go = (loc) => { res.writeHead(302, { Location: loc, 'Cache-Control': 'no-store' }); res.end(); };
+    if (req.method === 'GET') {
+      // alte Adressen der Website
+      if (/^\/(about|ueber)(\.html)?\/?$/.test(url.pathname)) {
+        const q = new URLSearchParams(url.search); if (url.pathname.startsWith('/ueber')) q.set('lang', 'de'); else if (!q.has('lang')) q.set('lang', 'en');
+        return go(`/?${q}`);
+      }
+      if (url.pathname === '/' || url.pathname === '/index.html') {
+        if (url.searchParams.has('invite')) return go(`/app${url.search}`); // alte Einladungs- und Passwort-Links
+        return owner.handle(req, res, new URL(`${pageLang(req, url) === 'de' ? '/ueber' : '/about'}${url.search}`, url));
+      }
+      if (url.pathname === '/app' || url.pathname === '/app/') {
+        // ohne Anmeldung zum Anmeldefenster der Website, außer mit Einladungs-/Passwort-Link (den zeigt die App selbst)
+        if (!sid && !url.searchParams.has('invite')) return go(`/?login=1${url.searchParams.has('lang') ? `&lang=${encodeURIComponent(url.searchParams.get('lang'))}` : ''}`);
+        return owner.handle(req, res, new URL(`/index.html${url.search}`, url));
+      }
     }
     if (!url.pathname.startsWith('/api/')) return owner.handle(req, res, url); // Dateien der App, Datenschutz
     if (!sid) return json(res, 401, { error: 'unauthorized' });
@@ -113,19 +128,31 @@ export function createRouter({ env, owner, accounts, sessions, instances, startG
     // ---- Konto-Verwaltung (nur Besitzerin) ----
     if (url.pathname.startsWith('/api/accounts')) {
       if (sid !== 'owner') return json(res, 403, { error: 'Nur für die Besitzerin des Servers' });
-      if (r === 'GET /api/accounts') return json(res, 200, { accounts: accounts.list(), invites: accounts.invites(), max: Number(env.MAX_ACCOUNTS || 10), owner_username: accounts.ownerUsername });
+      // Verbrauch der Konten mit geteiltem KI-Schlüssel (für die Anzeige bei der Besitzerin)
+      const withUsage = () => accounts.list().map((a) => {
+        if (!a.shared_ai.enabled) return a;
+        const st = instances.get(a.id)?.state; if (!st) return a;
+        const b = budgetOf(st, a.shared_ai, instances.get(a.id).ctx.today());
+        return { ...a, usage: { day_usd: b.day_usd, month_usd: b.month_usd, msgs: b.msgs } };
+      });
+      if (r === 'GET /api/accounts') return json(res, 200, { accounts: withUsage(), invites: accounts.invites(), max: Number(env.MAX_ACCOUNTS || 10), owner_username: accounts.ownerUsername, owner_has_key: !!(env.ANTHROPIC_API_KEY || env.DEEPSEEK_API_KEY || owner.state.ai?.keys?.anthropic || owner.state.ai?.keys?.deepseek) });
       const b = req.method === 'POST' ? await readJson(req) : {};
       switch (r) {
         case 'POST /api/accounts/invite': {
           const inv = accounts.createInvite(b.note || '', Math.min(Math.max(Number(b.days) || 7, 1), 30));
-          return json(res, 200, { link: `${origin(req)}/?invite=${inv.token}`, expires: inv.expires, invites: accounts.invites() });
+          return json(res, 200, { link: `${origin(req)}/app?invite=${inv.token}`, expires: inv.expires, invites: accounts.invites() });
         }
         case 'POST /api/accounts/owner-username': return json(res, 200, { owner_username: accounts.setOwnerUsername(b.username) });
         case 'POST /api/accounts/reset': {
           const r2 = accounts.createReset(String(b.id));
-          return json(res, 200, { link: `${origin(req)}/?invite=${r2.token}`, expires: r2.expires, invites: accounts.invites() });
+          return json(res, 200, { link: `${origin(req)}/app?invite=${r2.token}`, expires: r2.expires, invites: accounts.invites() });
         }
         case 'POST /api/accounts/invite/delete': accounts.deleteInvite(String(b.id)); return json(res, 200, { invites: accounts.invites() });
+        case 'POST /api/accounts/shared-ai': {
+          accounts.setSharedAi(String(b.id), b);
+          console.log(`Geteilter KI-Zugang für ${b.id}: ${b.enabled ? 'an' : 'aus'}`);
+          return json(res, 200, { accounts: withUsage() });
+        }
         case 'POST /api/accounts/disable': {
           const a = accounts.setDisabled(String(b.id), !!b.disabled);
           if (a.disabled) stopGuest(a.id); else startGuest(a.id);

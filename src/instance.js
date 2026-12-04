@@ -6,7 +6,8 @@ import { createBot } from './bot.js';
 import { localNow } from './util.js';
 import { createWebHandler, createWebTransport } from './web.js';
 import { createTaskSync, dedupeTodos } from './tasks.js';
-import { recordUsage } from './usage.js';
+import { recordUsage, budgetOf } from './usage.js';
+export { budgetOf };
 import { addAssistantNote } from './chat.js';
 
 /** Diese Einstellungen gehören der Besitzerin des Servers und gelten nie für eingeladene Konten. */
@@ -24,6 +25,11 @@ function migrate(state, save) {
     const n = dedupeTodos(state);
     (state.migrations ||= {}).dedupe_v1 = new Date().toISOString(); save();
     if (n) console.log(`Bereinigung: ${n} doppelte bzw. Routine-Schatten-Todos entfernt`);
+  }
+  if (!state.migrations?.dedupe_v2) { // Doppel nach Google trennen/neu verbinden (vor v1.11.5) einmal zusammenführen
+    const n = dedupeTodos(state);
+    (state.migrations ||= {}).dedupe_v2 = new Date().toISOString(); save();
+    if (n) console.log(`Bereinigung: ${n} doppelte Aufgaben nach dem Neu-Verbinden mit Google entfernt`);
   }
   if (!state.migrations?.persona_v2) {
     // Auswahl der Persönlichkeiten entfernt: alte Wahl und Gelerntes dazu aufräumen
@@ -45,15 +51,22 @@ function migrate(state, save) {
  * @param {string} [o.id]      Konto-ID ('owner' oder die ID des eingeladenen Kontos)
  * @param {object} [o.transport] eigener Transport (z. B. CLI), sonst Chat-Log + Push
  */
-export function createInstance({ env: baseEnv, dataFile, vapid, id = 'owner', transport, oauth }) {
+export function createInstance({ env: baseEnv, dataFile, vapid, id = 'owner', transport, oauth, sharedAi = null }) {
   const { state, save } = createStore(dataFile);
   state.ai ||= { provider: null, models: { anthropic: {}, deepseek: {} }, keys: {} };
   const tz = () => state.profile.tz || baseEnv.TZ || 'Europe/Berlin';
   // KI-Einstellungen und Kosten gehören zu genau diesem Konto
+  // Geteilter Schlüssel (nur eingeladene Konten): sharedAi() liefert { enabled, limits, owner: { ai, keys, name } } oder null.
+  // Dann gelten Anbieter, Modelle und Schlüssel der Besitzerin; der Schlüssel bleibt auf dem Server.
+  // Hat das Konto selbst einen Schlüssel, nutzt es den eigenen (ohne Limits)
+  const shared = () => { if (state.ai?.keys?.anthropic || state.ai?.keys?.deepseek) return null; const s = sharedAi?.(); return s?.enabled && s.owner?.keys?.[s.owner.ai?.provider || 'anthropic'] ? s : null; };
   const env = {
     ...baseEnv,
-    __ai: () => state.ai,
-    __usage: (model, u) => { recordUsage(state, model, u, localNow(tz()).date.slice(0, 7)); save(); },
+    __ai: () => { const s = shared(); return s ? { ...s.owner.ai, keys: s.owner.keys } : state.ai; },
+    __shared: () => shared(),
+    __usage: (model, u) => { const d = localNow(tz()).date; recordUsage(state, model, u, d.slice(0, 7), d); save(); },
+    // vor jedem KI-Aufruf: Limits des geteilten Schlüssels prüfen
+    __budget: () => { const s = shared(); if (!s) return; const b = budgetOf(state, s, localNow(tz()).date); if (b.over) throw Object.assign(new Error(b.reason), { code: 'BUDGET' }); },
   };
   const calendar = createCalendar(env, () => state);
   const ctx = { env, state, save, calendar, tz, dataFile, accountId: id, today: () => localNow(tz()).date };

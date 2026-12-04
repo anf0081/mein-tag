@@ -18,7 +18,7 @@ Du chattest mit deiner Assistenz wie mit einer guten Freundin: warm, mit Humor, 
 ## Funktionen
 
 - **Chat** mit Onboarding, das dich Schritt für Schritt kennenlernt (Abschnitte für Kinder, Tiere, Zuhause usw. lassen sich überspringen). Alles lässt sich per Nachricht eintragen und ändern, auch per Spracheingabe.
-- **Morgenbrief** als Push und als übersichtliche Karte im Chat: kurze Einleitung, Wetter mit Temperaturen, Tagesplan als Zeitleiste (Termine, Aufgaben, Routinen, Ziele), „Neu einplanen“ mit konkreten Tagen und Ja-Knopf, Ziele und Routinen, Vorausschau und Nachrichten (übersetzt in deine Sprache). Die KI schreibt den Brief in einem festen Format (Symbole in den Überschriften, Zeilenschema im Tagesplan, siehe `BRIEF_SYSTEM` in `src/brief.js`), die App zeichnet daraus die Karte. Mit 👍/👎 lernt die Assistenz deinen Stil.
+- **Morgenbrief** als Push und als übersichtliche Karte im Chat: kurze Einleitung, Wetter mit Temperaturen, Tagesplan als Zeitleiste (Termine, Aufgaben, Routinen, Ziele), „Neu einplanen“ mit konkreten Tagen und Ja-Knopf, Ziele und Routinen, Vorausschau und Nachrichten (übersetzt in deine Sprache). Die KI schreibt den Brief in einem festen Format (nur eine Kennung wie `[plan]` als Überschriftszeile, die App setzt den Titel; jede Planzeile mit der Kennung des Eintrags wie `{a3}`; keine Emojis; siehe `BRIEF_SYSTEM` in `src/brief.js`), die App zeichnet daraus die Karte. Mit 👍/👎 lernt die Assistenz deinen Stil.
 - **Übersicht** mit Tagesansicht (vor- und zurückblättern, Abgehaktes bleibt bis zum nächsten Tag sichtbar), Aufgaben der nächsten 7 Tage samt fälliger Routinen, „Später“, „Ohne Datum“, allen Routinen und erledigten Aufgaben. Alles lässt sich bearbeiten, Rückgängig per Strg/Cmd+Z.
 - **Begleitung**: Erinnerungen zu einer Uhrzeit, Hinweise zu fälligen Aufgaben, Abend-Check-in, Wochenplanung, Fokus-Modus.
 - **Google Kalender** (lesen, anlegen, ändern, löschen) und **Google Aufgaben** (Zwei-Wege-Sync mit „Alle Aufgaben“ plus Liste „Heute“ für das Homescreen-Widget).
@@ -111,7 +111,7 @@ Wohin neue Termine kommen, stellst du unter „Neue Termine in“ ein.
 
 ## Öffentliche Seiten
 
-Wer nicht angemeldet ist, sieht unter `/` die Website (Englisch oder Deutsch nach Browsersprache, umschaltbar mit `?lang=de`), angemeldet öffnet `/` die App. „Anmelden“ oben rechts öffnet ein Anmeldefenster; Einladungs- und Passwort-Links (`/?invite=…`) führen weiter direkt in die App. Dieselbe Seite gibt es fest unter `/about` (Englisch) und `/ueber` (Deutsch), dazu `/privacy`, `/datenschutz`, `/terms` und `/support`. Alle Seiten teilen Kopf, Fuß und Anmeldefenster (`src/site.js`, `public/site.css`); die Bilder der Startseite sind echte App-Screenshots mit Testdaten (`public/site/`).
+Unter `/` steht immer die Website (Englisch oder Deutsch nach Browsersprache, umschaltbar mit `?lang=de`), die App liegt unter `/app`. „Anmelden“ oben rechts öffnet ein Anmeldefenster und führt danach in die App; angemeldet steht dort „App öffnen“. `/app` ohne Anmeldung führt zum Anmeldefenster, Einladungs- und Passwort-Links (`/app?invite=…`, alte `/?invite=…` werden umgeleitet) öffnen die App direkt. `/about` und `/ueber` leiten auf `/` um. Dazu gibt es `/privacy`, `/datenschutz`, `/terms` und `/support`. Alle Seiten teilen Kopf, Fuß und Anmeldefenster (`src/site.js`, `public/site.css`); die Bilder der Startseite sind echte App-Screenshots mit Testdaten (`public/site/`).
 
 ## Weitere Konten (Einladungen)
 
@@ -119,7 +119,7 @@ Du kannst Freundinnen und Freunden ein eigenes Konto auf deinem Server geben, oh
 
 1. **Über dich → Konten**: Name eintragen, **Einladen**. Du bekommst einen Link, den du per Messenger schickst.
 2. Die Person öffnet den Link, legt Benutzernamen und Passwort fest und landet direkt im Kennenlernen.
-3. Unter **Über dich → KI** trägt sie ihren **eigenen API-Schlüssel** ein. Ihren Google-Kalender verbindet sie unter **Verbunden** mit ihrem eigenen Google-Konto (über deine Google-App; die Warnung „nicht überprüft“ ist normal).
+3. Unter **Über dich → KI** trägt sie ihren **eigenen API-Schlüssel** ein. Oder du schaltest bei ihrem Konto unter **Konten** „Nutzt meinen KI-Schlüssel“ ein: Dann läuft sie über deinen Schlüssel (er bleibt auf dem Server und ist für sie nie sichtbar), mit deinem Anbieter und deinen Modellen und mit Limits pro Tag, pro Monat und für Nachrichten pro Tag (Standard: 0,50 $, 5 $, 40). Auf deinem Schlüssel hilft die Assistenz nur bei Alltag und Planung und lehnt anderes freundlich ab; Nachrichten sind auf 1500 Zeichen begrenzt. Den Verbrauch siehst du bei jedem Konto. Trägt sie später einen eigenen Schlüssel ein, nutzt sie automatisch diesen. Ihren Google-Kalender verbindet sie unter **Verbunden** mit ihrem eigenen Google-Konto (über deine Google-App; die Warnung „nicht überprüft“ ist normal).
 
 Schutz vor Spam und Bots: Es gibt keine offene Registrierung. Jeder Link gilt nur einmal und 7 Tage. Fehlversuche bei Anmeldung und Einladung sind pro IP und pro Benutzername begrenzt, Passwörter werden mit scrypt gespeichert. Höchstzahl der Konten: `MAX_ACCOUNTS` in der `.env` (Standard 10).
 

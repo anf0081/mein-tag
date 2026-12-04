@@ -44,7 +44,8 @@ export function createAccounts(dir, { maxAccounts = 10 } = {}) {
   if (!db.secret) { db.secret = crypto.randomBytes(32).toString('hex'); save(); }
 
   const pruneInvites = (now = Date.now()) => { db.invites = db.invites.filter((i) => !i.used_at && i.expires > now); };
-  const publicAccount = (a) => ({ id: a.id, username: a.username, name: a.name || null, created: a.created, last_login: a.last_login || null, disabled: !!a.disabled });
+  const sharedOf = (a) => (a.shared_ai?.enabled ? { enabled: true, daily_usd: a.shared_ai.daily_usd ?? 0.5, monthly_usd: a.shared_ai.monthly_usd ?? 5, daily_msgs: a.shared_ai.daily_msgs ?? 40 } : { enabled: false });
+  const publicAccount = (a) => ({ id: a.id, username: a.username, name: a.name || null, created: a.created, last_login: a.last_login || null, disabled: !!a.disabled, shared_ai: sharedOf(a) });
 
   return {
     dataDirFor: (id) => path.join(dir, 'users', id),
@@ -124,6 +125,15 @@ export function createAccounts(dir, { maxAccounts = 10 } = {}) {
       if (String(newPw || '').length < MIN_PASSWORD) throw Object.assign(new Error(`Das Passwort braucht mindestens ${MIN_PASSWORD} Zeichen.`), { status: 400 });
       acc.pw = hashPassword(newPw); acc.pw_v = (acc.pw_v || 1) + 1; save(); // alte Sitzungen werden ungültig
       return acc;
+    },
+    sharedAi(id) { const a = this.get(id); return a ? sharedOf(a) : { enabled: false }; },
+    /** Besitzerin teilt ihren KI-Schlüssel mit einem eingeladenen Konto, mit Tages- und Monatslimit */
+    setSharedAi(id, { enabled, daily_usd, monthly_usd, daily_msgs } = {}) {
+      const a = this.get(id); if (!a) throw Object.assign(new Error('Konto nicht gefunden'), { status: 404 });
+      const num = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+      const cur = a.shared_ai || {};
+      a.shared_ai = { enabled: !!enabled, daily_usd: num(daily_usd, 0.05, 20, cur.daily_usd ?? 0.5), monthly_usd: num(monthly_usd, 0.5, 200, cur.monthly_usd ?? 5), daily_msgs: Math.round(num(daily_msgs, 5, 500, cur.daily_msgs ?? 40)) };
+      save(); return publicAccount(a);
     },
     setDisabled(id, disabled) { const a = this.get(id); if (!a) throw Object.assign(new Error('Konto nicht gefunden'), { status: 404 }); a.disabled = !!disabled; a.pw_v = (a.pw_v || 1) + 1; save(); return a; },
     remove(id) {

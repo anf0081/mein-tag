@@ -27,7 +27,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const isoToDe = (s) => String(s ?? '').replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, '$3.$2.$1');
 const PRIO = { 1: 'hoch', 2: 'normal', 3: 'niedrig' };
 const prioBadge = (n) => `<span class="prio p${n}" title="Priorität ${PRIO[n]}">P${n}</span>`;
-const inline = (s) => esc(isoToDe(s))
+const noEmoji = (s) => String(s ?? '').replace(/\s*\{[aer]\d+\}/g, '').replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D\u20E3]/gu, '').replace(/[ \t]{2,}/g, ' ');
+const inline = (s) => esc(isoToDe(noEmoji(s)))
   .replace(/(^|[\s(\[])\[?P([1-3])\]?(?=[\s:.,;)\]–-]|$)/g, (_, a, n) => a + prioBadge(n))
   .replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>')
   .replace(/(^|[\s(])_([^_\n]+)_(?=$|[\s.,!?)])/g, '$1<em>$2</em>');
@@ -53,6 +54,9 @@ function richText(text) {
 // ---------- Morgenbrief als Karte ----------
 // Der Brief kommt als Text in einem festen Format (siehe BRIEF_SYSTEM in src/brief.js). Abschnitte erkennt die App am Symbol in der Überschrift,
 // ältere Briefe ohne Symbol an typischen Wörtern. Was nicht ins Schema passt, wird einfach als Text gezeigt.
+const SEC_TAG = { wetter: 'weather', plan: 'plan', neu: 'resched', ziele: 'goals', merken: 'remember', vorschau: 'outlook', news: 'news', extra: 'extra', zitat: 'quote' };
+// Überschriften setzt die App selbst (die KI schreibt nur die Kennung)
+const SEC_TITLE = { weather: 'Wetter', plan: 'Tagesplan', resched: 'Neu einplanen', goals: 'Ziele & Routinen', remember: 'Nicht vergessen', outlook: 'Vorausschau', news: 'Nachrichten', extra: 'Außerdem heute', quote: 'Gedanke für heute' };
 const SEC_ICON = { '🌦': 'weather', '🗓': 'plan', '🔁': 'resched', '🌱': 'goals', '📌': 'remember', '🔭': 'outlook', '📰': 'news', '➕': 'extra' };
 const SEC_WORDS = [
   ['weather', /wetter|weather|tempo|clima|météo|meteo/i], ['plan', /tagesplan|day ?plan|plan del día|plano do dia|programme|piano|termine|heute zu tun/i],
@@ -61,26 +65,6 @@ const SEC_WORDS = [
   ['news', /nachrichten|news|notícias|noticias|actualités|notizie/i], ['extra', /außerdem|also today|também hoje|también hoy|aussi aujourd|anche oggi/i],
 ];
 const SVG = (d, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const SEC_SVG = {
-  plan: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
-  resched: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/>',
-  goals: '<path d="M12 21c0-6 0-9 6-13-1 6-3 9-6 9M12 21c0-4-1-7-6-9 0 4 2 7 6 7"/>',
-  remember: '<path d="M9 4h6l-1 6 4 4H6l4-4z"/><path d="M12 14v7"/>',
-  outlook: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/>',
-  news: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/>',
-  extra: '<path d="M12 5v14M5 12h14"/>',
-};
-const WX = {
-  sun: '<circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/><path d="M19.60 12.00L22.20 12.00M17.37 17.37L19.21 19.21M12.00 19.60L12.00 22.20M6.63 17.37L4.79 19.21M4.40 12.00L1.80 12.00M6.63 6.63L4.79 4.79M12.00 4.40L12.00 1.80M17.37 6.63L19.21 4.79" stroke-width="2.4"/>',
-  part: '<path d="M8 3v1.5M3.5 8H2M4.6 4.6l1 1M13.4 4.6l-1 1"/><path d="M5.3 11a4 4 0 0 1 7.3-3.5"/><path d="M8 20h9a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.4 1.6A3.2 3.2 0 0 0 8 20z"/>',
-  cloud: '<path d="M7 19h10a4.5 4.5 0 0 0 0-9 6 6 0 0 0-11.5 2A3.5 3.5 0 0 0 7 19z"/>',
-  fog: '<path d="M4 9h16M3 13h18M5 17h14"/>',
-  rain: '<path d="M7 15h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.6A3.2 3.2 0 0 0 7 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
-  snow: '<path d="M7 14h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.6A3.2 3.2 0 0 0 7 14z"/><path d="M8 18h.01M12 20h.01M16 18h.01M10 22h.01M14 22h.01"/>',
-  storm: '<path d="M7 14h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.6A3.2 3.2 0 0 0 7 14z"/><path d="M12 15l-2 4h4l-2 4"/>',
-};
-const wxKind = (c) => (c == null ? 'part' : c <= 1 ? 'sun' : c === 2 ? 'part' : c === 3 ? 'cloud' : c <= 48 ? 'fog' : c >= 95 ? 'storm' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : 'rain');
-const wxIcon = (c, s = 26) => SVG(WX[wxKind(c)], s);
 const strip = (s) => String(s).replace(/\*/g, '').trim();
 const listItems = (lines) => lines.filter((l) => l.trim()).map((l) => { const m = l.match(/^\s*[-•]\s+(.*)$/); return m ? { li: true, t: m[1].trim() } : { li: false, t: l.trim() }; });
 
@@ -89,61 +73,75 @@ function splitBrief(text) {
   const first = lines.findIndex((l) => l.trim());
   const head = lines[first] || '';
   const hm = head.match(/^\s*\*([^*]+)\*\s*(.*)$/);
-  const title = hm ? hm[1].trim() : strip(head) || 'Guten Morgen';
-  const sub = hm ? hm[2].replace(/^[\p{Extended_Pictographic}️\s]+/u, '').trim() : '';
+  const title = noEmoji(hm ? hm[1] : strip(head)).trim() || 'Guten Morgen';
+  const sub = hm ? noEmoji(hm[2]).trim() : '';
   const intro = []; const secs = []; let cur = null;
   for (const line of lines.slice(first + 1)) {
+    const tg = line.match(/^\s*\**\s*\[(wetter|plan|neu|ziele|merken|vorschau|news|extra|zitat)\]\s*(.*?)\s*\**\s*$/i);
+    if (tg) {
+      // Steht hinter der Kennung Inhalt statt eines kurzen Titels (z. B. „[wetter] Sonnig und mild …“), gehört er in den Abschnitt
+      const rest = noEmoji(tg[2]).replace(/\*/g, '').trim();
+      const isTitle = rest && rest.length <= 32 && rest.split(/\s+/).length <= 4 && !/^[-•]|\d|[.!?:,]/.test(rest);
+      cur = { type: SEC_TAG[tg[1].toLowerCase()], title: isTitle ? rest : '', lines: rest && !isTitle ? [tg[2]] : [] }; secs.push(cur); continue;
+    }
     const em = line.match(/^\s*\*\s*(🌦|🗓|🔁|🌱|📌|🔭|📰|➕)️?\s*([^*]+?)\s*\*\s*$/u);
     const old = !em && line.match(/^\s*\*([^*]{2,40})\*\s*(?:[–—-]\s*)?(.*)$/);
-    if (em) { cur = { type: SEC_ICON[em[1]], title: em[2], lines: [] }; secs.push(cur); continue; }
+    if (em) { cur = { type: SEC_ICON[em[1]], title: noEmoji(em[2]).trim(), lines: [] }; secs.push(cur); continue; }
     if (old) { cur = { type: (SEC_WORDS.find(([, re]) => re.test(old[1])) || ['other'])[0], title: old[1].trim(), lines: old[2] ? [old[2]] : [] }; secs.push(cur); continue; }
     (cur ? cur.lines : intro).push(line);
   }
   return { title, sub, intro: intro.join('\n').trim(), secs };
 }
 
-const PLAN_RE = /^(?:(\d{1,2}[:.]\d{2})(?:\s*[–—-]\s*(\d{1,2}[:.]\d{2}))?\s+)?(📅|☐|↻|✦)?️?\s*(⚠️|⚠)?️?\s*(.+)$/u;
+const KIND_TAG = { termin: 'event', aufgabe: 'task', routine: 'routine', ziel: 'goal', '📅': 'event', '☐': 'task', '↻': 'routine', '✦': 'goal' };
+const PLAN_RE = /^(?:(\d{1,2}[:.]\d{2})(?:\s*[–—-]\s*(\d{1,2}[:.]\d{2}))?\s+)?(?:\[(termin|aufgabe|routine|ziel)\]|(📅|☐|↻|✦))?\uFE0F?\s*(\[!\]|⚠️|⚠)?\uFE0F?\s*(.+)$/iu;
+const WARN_RE = /^(\[!\]|⚠️|⚠)\uFE0F?\s*/u;
 function planRows(lines) {
-  return listItems(lines).map(({ t }) => {
-    const m = t.match(PLAN_RE); if (!m) return { kind: 'text', title: t };
-    let [, start, end, mark, warn, rest] = m;
-    if (!warn && /^(⚠️|⚠)️?\s*/u.test(rest)) { warn = '⚠'; rest = rest.replace(/^(⚠️|⚠)️?\s*/u, ''); }
-    if (!mark && /^↻\s*/.test(rest)) { mark = '↻'; rest = rest.replace(/^↻\s*/, ''); }
+  return listItems(lines).map(({ t: raw }) => {
+    const ref = raw.match(/\{([aer]\d+)\}/)?.[1] || null; const t = raw.replace(/\s*\{[aer]\d+\}/g, '').trim();
+    const m = t.match(PLAN_RE); if (!m) return { kind: 'text', title: t, ref };
+    let [, start, end, tag, sym, warn, rest] = m;
+    if (!warn && WARN_RE.test(rest)) { warn = '!'; rest = rest.replace(WARN_RE, ''); }
+    let mark = tag ? tag.toLowerCase() : sym;
+    if (!mark && /^(\[routine\]|↻)\s*/i.test(rest)) { mark = 'routine'; rest = rest.replace(/^(\[routine\]|↻)\s*/i, ''); }
     let note = ''; let place = '';
     const dot = rest.split(/\s+·\s+/); rest = dot.shift(); note = dot.join(' · ');
     const at = rest.split(/\s+@\s+/); rest = at.shift(); place = at.join(' @ ');
-    if (!place) { const pm = rest.match(/^(.*\S)\s+\(([^()]+)\)$/); if (pm && (mark === '📅' || (!mark && end))) { rest = pm[1]; place = pm[2]; } }
-    const kind = mark === '📅' ? 'event' : mark === '↻' ? 'routine' : mark === '✦' ? 'goal' : mark === '☐' ? 'task' : end ? 'event' : 'task';
-    return { kind, start: start?.replace('.', ':'), end: end?.replace('.', ':'), warn: !!warn, title: rest.trim(), place, note };
+    const kind = KIND_TAG[mark] || (end ? 'event' : 'task');
+    if (!place) { const pm = rest.match(/^(.*\S)\s+\(([^()]+)\)$/); if (pm && kind === 'event') { rest = pm[1]; place = pm[2]; } }
+    return { kind, ref, start: start?.replace('.', ':'), end: end?.replace('.', ':'), warn: !!warn, title: rest.trim(), place, note };
   });
 }
 const toMin = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
 
 function planHtml(rows, isToday) {
+  // chronologisch, ganztägige Termine zuerst (falls die KI die Reihenfolge durcheinanderbringt)
+  if (rows.every((r) => r.kind !== 'text')) rows = rows.map((r, i) => ({ r, i, k: r.start || (r.kind === 'event' ? '' : '99:99') })).sort((a, b) => a.k.localeCompare(b.k) || a.i - b.i).map((x) => x.r);
   const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
   let nowIdx = -1;
   if (isToday) rows.forEach((r, i) => { const nx = rows[i + 1]?.start; if (r.start && toMin(r.start) <= nowMin && (r.end ? toMin(r.end) > nowMin : !nx || toMin(nx) > nowMin)) nowIdx = i; });
   return `<ol class="tl">${rows.map((r, i) => {
     if (r.kind === 'text') return `<li class="tl-row text"><span class="tl-time"></span><span class="tl-node"></span><div class="tl-body"><p class="tl-title">${inline(r.title)}</p></div></li>`;
-    const glyph = r.kind === 'routine' ? '↻' : r.kind === 'goal' ? '✦' : '';
-    const meta = [r.place && `<span class="tl-place">${SVG('<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>', 13)}${esc(r.place)}</span>`, r.note && `<span>${inline(r.note)}</span>`].filter(Boolean).join('');
+    const meta = [r.place && `<span>${inline(r.place)}</span>`, r.note && `<span>${inline(r.note)}</span>`].filter(Boolean).join('<span class="tl-sep">·</span>');
     return `<li class="tl-row ${r.kind}${r.warn ? ' od' : ''}${i === nowIdx ? ' now' : ''}">
-      <span class="tl-time">${r.start ? `<b>${esc(r.start)}</b>${r.end ? `<small>${esc(r.end)}</small>` : ''}` : `<small>${SVG(WX.sun, 14)}</small>`}</span>
-      <span class="tl-node">${glyph}</span>
-      <div class="tl-body"><p class="tl-title">${r.warn ? `<span class="tl-flag">${ICON.alert}</span>` : ''}${inline(r.title)}${i === nowIdx ? ` <span class="tl-now">${tr('Jetzt')}</span>` : ''}</p>${meta ? `<p class="tl-meta">${meta}</p>` : ''}</div></li>`;
-  }).join('')}</ol>`;
+      <span class="tl-time">${r.start ? `<b>${esc(r.start)}</b>${r.end ? `<small>${esc(r.end)}</small>` : ''}` : ''}</span>
+      <span class="tl-node"></span>
+      <div class="tl-body"><p class="tl-title">${inline(r.title)}${!r.start && r.kind === 'event' ? ` <span class="tl-tag day">${tr('ganztägig')}</span>` : ''}${r.warn ? ` <span class="tl-tag od">${tr('überfällig')}</span>` : ''}${i === nowIdx ? ` <span class="tl-tag now">${tr('Jetzt')}</span>` : ''}</p>${meta ? `<p class="tl-meta">${meta}</p>` : ''}</div></li>`;
+  
+}).join('')}</ol>`;
 }
 
 function weatherHtml(sec, meta) {
   const items = listItems(sec.lines);
-  const warn = items.filter((x) => !x.li && /^⚠/u.test(x.t)).map((x) => x.t.replace(/^⚠️?\s*/u, ''));
-  const main = items.filter((x) => !x.li && !/^⚠/u.test(x.t)).map((x) => x.t).join(' ');
+  const isWarn = (t) => WARN_RE.test(t);
+  const warn = items.filter((x) => !x.li && isWarn(x.t)).map((x) => x.t.replace(WARN_RE, ''));
+  const main = items.filter((x) => !x.li && !isWarn(x.t)).map((x) => x.t).join(' ');
   const places = items.filter((x) => x.li);
   const w = meta?.weather;
   const findPlace = (t) => (meta?.places || []).find((p) => p.label && t.toLowerCase().startsWith(String(p.label).toLowerCase()));
-  return `${warn.map((t) => `<p class="wx-warn">${ICON.alert}<span>${inline(t)}</span></p>`).join('')}
-    <div class="wx">${w ? `<span class="wx-ic">${wxIcon(w.code)}</span><span class="wx-t"><b>${esc(w.tmax)}°</b><small>${esc(w.tmin)}°</small></span>` : `<span class="wx-ic">${wxIcon(null)}</span>`}<p>${inline(main)}</p></div>
-    ${places.length ? `<ul class="wx-more">${places.map((p) => { const pl = findPlace(p.t); return `<li>${pl ? `<span class="wx-mini">${wxIcon(pl.code, 16)}${esc(pl.tmin)}–${esc(pl.tmax)}°</span>` : ''}<span>${inline(p.t)}</span></li>`; }).join('')}</ul>` : ''}`;
+  return `${warn.map((t) => `<p class="wx-warn">${inline(t)}</p>`).join('')}
+    <div class="wx">${w ? `<span class="wx-t"><b>${esc(w.tmax)}°</b><small>${esc(w.tmin)}°</small></span>` : ''}<p>${inline(main)}</p></div>
+    ${places.length ? `<ul class="wx-more">${places.map((p) => { const pl = findPlace(p.t); return `<li>${pl ? `<span class="wx-mini">${esc(pl.tmin)}–${esc(pl.tmax)}°</span>` : ''}<span>${inline(p.t)}</span></li>`; }).join('')}</ul>` : ''}`;
 }
 
 function reschedHtml(sec, ask) {
@@ -154,9 +152,9 @@ function reschedHtml(sec, ask) {
     <ul class="rs">${rows.map(({ t }) => {
       const m = t.match(/^(.+?)\s*(?:→|->)\s*(.+?)(?:\s+·\s+(.+)|\s+\((.+)\))?$/);
       if (!m) return `<li><span class="rs-t">${inline(t)}</span></li>`;
-      return `<li><span class="rs-t">${inline(m[1])}</span><span class="rs-day">${SVG('<path d="M5 12h14M13 6l6 6-6 6"/>', 14)}${inline(m[2])}</span>${m[3] || m[4] ? `<span class="rs-why">${inline(m[3] || m[4])}</span>` : ''}</li>`;
+      return `<li><span class="rs-t">${inline(m[1])}</span><span class="rs-day">${inline(m[2])}</span>${m[3] || m[4] ? `<span class="rs-why">${inline(m[3] || m[4])}</span>` : ''}</li>`;
     }).join('')}</ul>
-    ${q ? `<div class="rs-ask"><p>${inline(q.t)}</p>${ask ? `<div class="rs-btns"><button class="btn filled small" data-send="Ja, trag es so ein.">${tr('Ja, so eintragen')}</button><button class="btn outlined small" data-action="brief-change">${tr('Etwas ändern')}</button></div>` : ''}</div>` : ''}`;
+    ${q && ask ? `<div class="rs-ask"><p>${inline(q.t)}</p>${ask ? `<div class="rs-btns"><button class="btn filled small" data-send="Ja, trag es so ein.">${tr('Ja, so eintragen')}</button><button class="btn outlined small" data-action="brief-change">${tr('Etwas ändern')}</button></div>` : ''}</div>` : ''}`;
 }
 
 function newsHtml(sec) {
@@ -170,12 +168,14 @@ function briefHtml(m, { latest = false, answered = false } = {}) {
   const b = splitBrief(m.text);
   const isToday = m.meta?.date ? m.meta.date === new Date().toLocaleDateString('sv-SE') : new Date(m.ts).toDateString() === new Date().toDateString();
   const body = b.secs.map((s) => {
-    const head = s.type === 'weather' ? '' : `<h3 class="bs-h">${SEC_SVG[s.type] ? SVG(SEC_SVG[s.type], 16) : ''}<span>${esc(s.title)}</span></h3>`;
+    const head = s.type === 'weather' ? '' : `<h3 class="bs-h">${esc(noEmoji(s.title) || tr(SEC_TITLE[s.type] || ''))}</h3>`;
     let inner;
     if (s.type === 'weather') inner = weatherHtml(s, m.meta);
     else if (s.type === 'plan') inner = planHtml(planRows(s.lines), isToday);
     else if (s.type === 'resched') inner = reschedHtml(s, latest && !answered);
     else if (s.type === 'news') inner = newsHtml(s);
+    else if (s.type === 'extra') inner = planHtml(planRows(s.lines), false);
+    else if (s.type === 'quote') { const ls = s.lines.map((x) => x.trim()).filter(Boolean); const au = ls.length > 1 && /^[—–-]\s*/.test(ls[ls.length - 1]) ? ls.pop().replace(/^[—–-]\s*/, '') : ''; inner = `<blockquote class="bq"><p>${inline(ls.join(' ').replace(/^[„“"»«]+|[“”"»«]+$/g, ''))}</p>${au ? `<cite>${inline(au)}</cite>` : ''}</blockquote>`; }
     else inner = `<div class="bs-text">${richText(s.lines.join('\n').trim())}</div>`;
     return `<section class="bs bs-${s.type}">${head}${inner}</section>`;
   }).join('');
@@ -273,7 +273,7 @@ async function api(path, body) {
 // ---------- Anmeldung ----------
 function loginLinks() {
   const de = getLang() === 'de';
-  $('#about-link').href = de ? '/ueber' : '/about'; $('#privacy-link').href = de ? '/datenschutz' : '/privacy'; $('#support-link').href = `/support?lang=${getLang()}`;
+  $('#about-link').href = de ? '/?lang=de' : '/'; $('#privacy-link').href = de ? '/datenschutz' : '/privacy'; $('#support-link').href = `/support?lang=${getLang()}`;
 }
 function showLogin() { loginLinks(); $('#app').hidden = true; $('#login').hidden = false; $('#signup-form').hidden = true; $('#login-form').hidden = false; $('#login-intro').hidden = false; ($('#username').value ? $('#password') : $('#username')).focus(); }
 // Einladungslink: /?invite=… → Konto anlegen
@@ -298,7 +298,7 @@ $('#signup-form').addEventListener('submit', async (e) => {
     body: JSON.stringify({ token: inviteToken, name: $('#su-name').value, username: $('#su-user').value, password: $('#su-pass').value, website: $('#su-website').value, language: ['de', 'en', 'es', 'fr', 'it', 'pt'].includes(lang) ? lang : 'en' }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { err.textContent = tr(j.error || 'Das hat nicht geklappt'); return; }
-  history.replaceState(null, '', '/');
+  history.replaceState(null, '', '/app');
   for (const id of ['#su-pass', '#su-pass2']) $(id).value = '';
   startApp();
 });
@@ -458,6 +458,23 @@ function todoMeta(t, today) {
 
 const relDay = (D, T) => { const n = dayDiff(T, D); return n === 0 ? 'Heute' : n === 1 ? 'Morgen' : n === -1 ? 'Gestern' : new Date(`${D}T12:00:00`).toLocaleDateString(locale(), { weekday: 'long' }); };
 const longDay = (D) => { const d = new Date(`${D}T12:00:00`); return `${d.toLocaleDateString(locale(), { weekday: 'long' })}, ${numDate(d)}`; };
+/** Geplante Uhrzeiten aus dem Morgenbrief des Tages: liefert eine Funktion Titel → "HH:MM" (oder ""). */
+function briefPlanTimes(D) {
+  const b = [...(S.messages || [])].reverse().find((m) => m.kind === 'brief' && (m.meta?.date ? m.meta.date === D : new Date(m.ts).toLocaleDateString('sv-SE') === D));
+  if (!b) return () => '';
+  const rows = splitBrief(b.text).secs.filter((x) => x.type === 'plan').flatMap((x) => planRows(x.lines)).filter((r) => r.start && r.kind !== 'event');
+  const byId = new Map(); for (const r of rows) { const x = r.ref && b.meta?.refs?.[r.ref]; if (x?.id) byId.set(x.id, r.start); }
+  const norm = (t) => String(t).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const words = (t) => norm(t).split(' ').filter((w) => w.length > 2);
+  const list = rows.map((r) => ({ n: norm(r.title), w: words(r.title), start: r.start }));
+  return (title, id) => {
+    if (id && byId.has(id)) return byId.get(id);
+    const n = norm(title), w = words(title); if (!n) return '';
+    const hit = list.find((r) => r.n === n || r.n.includes(n) || n.includes(r.n))
+      || list.find((r) => { const common = w.filter((x) => r.w.includes(x)).length; return common >= 2 && common >= Math.ceil(Math.min(w.length, r.w.length) * 0.6); });
+    return hit?.start || '';
+  };
+}
 function dayCardHtml() {
   const T = S.today.date, D = S.day || T, x = S.dayData?.date === D ? S.dayData : null;
   const n = dayDiff(T, D);
@@ -466,26 +483,29 @@ function dayCardHtml() {
     <button type="button" class="day-label" data-day-today ${n === 0 ? 'aria-current="date"' : 'aria-label="Zurück zu heute"'}><span class="day-rel">${esc(n === 0 ? 'Heute' : n === 1 ? 'Morgen' : n === -1 ? 'Gestern' : relDay(D, T))}</span><span class="s">${esc(longDay(D))}${n !== 0 ? ' · zurück zu heute' : ''}</span></button>${arrow(1)}</div>`;
   if (!x) return h + '<div class="item"><span class="s">Lädt …</span></div></section>';
   const ev = S.evCache?.[D];
-  const rows = [];
-  for (const t of x.notes) rows.push(`<div class="item day-note">${ICON.gift}<p class="grow t">${esc(t)}</p></div>`);
-  const timedRows = [];
-  if (ev) for (const e of ev) (e.all_day ? rows : timedRows).push({ k: e.start || '', h: `<div class="item"><span class="time">${e.all_day ? 'Tag' : esc(e.start)}</span><div class="grow"><p class="t">${esc(e.title)}</p><p class="s">${e.all_day ? 'Termin · ganztägig' : `Termin · ${esc(e.start)}–${esc(e.end)}`}</p></div></div>` });
-  for (const r of x.timed) timedRows.push({ k: r.time, h: `<div class="item${r.done ? ' done' : ''}"><span class="time">${esc(r.time)}</span><div class="grow"><p class="t">${esc(r.text)}</p><p class="s">Erinnerung</p></div></div>` });
-  rows.splice(0, rows.length, ...rows.map((r) => (typeof r === 'string' ? r : r.h)), ...timedRows.sort((a, b) => a.k.localeCompare(b.k)).map((r) => r.h));
+  // Reihenfolge wie im Morgenbrief: Termine nach Uhrzeit, Aufgaben und Routinen dazwischen zur geplanten Zeit, der Rest danach
+  const plan = briefPlanTimes(D);
+  const ent = []; let idx = 0;
+  const add = (key, html) => ent.push({ key, i: idx++, html });
+  for (const t of x.notes) add('', `<div class="item day-note">${ICON.gift}<p class="grow t">${esc(t)}</p></div>`);
+  if (ev) for (const e of ev) add(e.all_day ? '' : e.start || '', `<div class="item"><span class="time">${e.all_day ? 'Tag' : esc(e.start)}</span><div class="grow"><p class="t">${esc(e.title)}</p><p class="s">${e.all_day ? 'Termin · ganztägig' : `Termin · ${esc(e.start)}–${esc(e.end)}`}</p></div></div>`);
+  for (const r of x.timed) add(r.time, `<div class="item${r.done ? ' done' : ''}"><span class="time">${esc(r.time)}</span><div class="grow"><p class="t">${esc(r.text)}</p><p class="s">Erinnerung</p></div></div>`);
   for (const it of x.items) {
     const rec = it.kind === 'rec';
+    const at = it.time || plan(it.title, it.id);
     if (it.done) {
-      rows.push(`<div class="item todo-row done"><span class="check"><input type="checkbox" checked ${rec ? `data-rec-undone="${esc(it.id)}" data-date="${esc(D)}"` : `data-reopen="${esc(it.id)}"`} aria-label="Wieder öffnen: ${esc(it.title)}"></span>
+      add(at || '99:99', `<div class="item todo-row done"><span class="check"><input type="checkbox" checked ${rec ? `data-rec-undone="${esc(it.id)}" data-date="${esc(D)}"` : `data-reopen="${esc(it.id)}"`} aria-label="Wieder öffnen: ${esc(it.title)}"></span>
         <span class="grow"><span class="t" style="display:block">${esc(it.title)}</span><span class="s${rec ? ' rec-meta' : ''}">${rec ? ICON.repeat + 'Routine · ' : ''}Erledigt</span></span></div>`);
       continue;
     }
     const meta = it.overdue ? `<span class="s overdue${rec ? ' rec-meta' : ''}">${rec ? ICON.repeat : ICON.alert}${rec ? 'Routine · ' : ''}Überfällig seit ${esc(shortDate(it.due))}</span>`
-      : rec ? `<span class="s rec-meta">${ICON.repeat}Routine</span>` : it.time ? `<span class="s">um ${esc(it.time)}</span>` : '';
+      : rec ? `<span class="s rec-meta">${ICON.repeat}Routine</span>` : at ? `<span class="s">um ${esc(at)}</span>` : '';
     const box = rec ? `<input type="checkbox" data-rec-done="${esc(it.id)}" ${it.can_check ? '' : 'disabled title="Kann erst am Tag abgehakt werden"'} aria-label="Routine erledigt: ${esc(it.title)}">`
       : `<input type="checkbox" data-done="${esc(it.id)}" aria-label="Erledigt: ${esc(it.title)}">`;
-    rows.push(`<div class="item todo-row"><span class="check">${box}</span>
+    add(at || '99:99', `<div class="item todo-row${at ? ' planned' : ''}"><span class="check">${box}</span>
       <button type="button" class="row-edit grow" ${rec ? `data-edit-rec="${esc(it.id)}"` : `data-edit-todo="${esc(it.id)}"`} aria-label="Bearbeiten: ${esc(it.title)}"><span class="t" style="display:block">${!rec && it.priority && it.priority !== 2 ? prioBadge(it.priority) + ' ' : ''}${esc(it.title)}</span>${meta}</button></div>`);
   }
+  const rows = ent.sort((a, b) => a.key.localeCompare(b.key) || a.i - b.i).map((e) => e.html);
   if (!rows.length) rows.push(`<div class="item"><span class="s">${n < 0 ? 'An diesem Tag wurde nichts abgehakt.' : 'Für diesen Tag steht nichts an.'}</span></div>`);
   return h + rows.join('') + '</section>';
 }
@@ -672,12 +692,46 @@ $('#today').addEventListener('click', async (e) => {
 });
 
 const dlg = $('#add-dialog');
-$('#add-btn').addEventListener('click', () => { $('#add-form').reset(); dlg.showModal(); $('#add-name').focus(); });
+// „Neu“: Menü mit Aufgabe, Termin, Routine, Ziel; ein Dialog, dessen Felder je nach Art wechseln
+const NEW_KIND = {
+  task: { title: 'Neue Aufgabe', label: 'Was ist zu tun?' },
+  event: { title: 'Neuer Termin', label: 'Titel' },
+  routine: { title: 'Neue Routine', label: 'Was wiederholt sich?' },
+  goal: { title: 'Neues Ziel oder Hobby', label: 'Name' },
+};
+const menu = $('#new-menu'); let menuBtn = null;
+function closeMenu() { menu.hidden = true; menuBtn?.setAttribute('aria-expanded', 'false'); menuBtn = null; }
+function openMenu(btn) {
+  if (menuBtn === btn) { closeMenu(); return; }
+  closeMenu(); menuBtn = btn; btn.setAttribute('aria-expanded', 'true'); menu.hidden = false;
+  const r = btn.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
+  menu.style.left = `${Math.max(8, Math.min(innerWidth - mw - 8, btn.classList.contains('fab-ext') ? r.right - mw : r.left))}px`;
+  menu.style.top = `${Math.max(8, r.top - mh - 8)}px`;
+  menu.querySelector('button').focus();
+}
+document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('#new-menu,[data-action="new-menu"]')) closeMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { const b = menuBtn; closeMenu(); b?.focus(); } });
+menu.addEventListener('click', (e) => { const b = e.target.closest('[data-new]'); if (b) { closeMenu(); openNew(b.dataset.new); } });
+let newKind = 'task';
+function openNew(kind) {
+  newKind = kind; $('#add-form').reset();
+  $('#add-title').textContent = tr(NEW_KIND[kind].title); $('#add-name-l').textContent = tr(NEW_KIND[kind].label);
+  for (const f of $$('#add-form [data-for]')) f.hidden = f.dataset.for !== kind;
+  const today = S.today?.date || new Date().toLocaleDateString('sv-SE');
+  $('#ev-date').value = S.day || today; $('#rec-first').value = today;
+  dlg.showModal(); $('#add-name').focus();
+}
 $('#add-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const title = $('#add-name').value, due = $('#add-due').value, time = $('#add-time').value;
-  try { S.today = { ...(await api('/api/todo/add', { title, due, time })), events: S.today?.events }; dlg.close(); loadDay(); toast('Aufgabe gespeichert'); }
-  catch (err) { toast(err.message); }
+  const title = $('#add-name').value.trim(); if (!title) return;
+  try {
+    if (newKind === 'task') { S.today = { ...(await api('/api/todo/add', { title, due: $('#add-due').value, time: $('#add-time').value })), events: S.today?.events }; toast('Aufgabe gespeichert'); }
+    else if (newKind === 'routine') { S.today = { ...(await api('/api/recurring/add', { title, every: $('#rec-every').value, unit: $('#rec-unit').value, next_due: $('#rec-first').value })), events: S.today?.events }; toast('Routine gespeichert'); }
+    else if (newKind === 'event') { await api('/api/event/add', { title, date: $('#ev-date').value, start: $('#ev-start').value, end: $('#ev-end').value, location: $('#ev-loc').value }); toast('Termin gespeichert'); }
+    else { await api('/api/entity', { kind: $('#add-kind').value, name: title, details: $('#goal-det').value }); toast('Gespeichert'); if (S.tab === 'profile') loadProfile(); }
+    dlg.close();
+    if (S.tab === 'today' || (WIDE.matches && S.tab === 'chat')) loadToday();
+  } catch (err) { toast(err.message); }
 });
 
 // ---------- Über dich ----------
@@ -685,13 +739,18 @@ const usd = (v) => (v > 0 && v < 0.01 ? '< 0,01 $' : v.toLocaleString(locale(), 
 const modelLabel = (ai, id) => Object.values(ai?.options || {}).flat().find(([m]) => m === id)?.[1] || id;
 function aiSection(ai) {
   if (!ai) return '';
+  if (ai.shared) { const s = ai.shared; return `<section class="section" aria-label="KI"><h2>KI</h2>
+    <div class="item"><span class="grow"><span class="t" style="display:block">${s.by ? `${tr('Du nutzt den KI-Zugang von')} <span data-no-i18n>${esc(s.by)}</span>` : tr('Du nutzt einen geteilten KI-Zugang')}</span>
+      <span class="s">${tr('Heute')}: ${s.msgs} ${tr('von')} ${s.daily_msgs} ${tr('Nachrichten')}</span></span></div>
+    <div class="quota"><span style="width:${Math.min(100, Math.round(Math.max(s.msgs / s.daily_msgs, s.day_usd / s.daily_usd) * 100))}%"></span></div>
+  </section>`; }
   const p = S.aiView || ai.provider;
   const keyNote = ai.key_in_env[p] ? 'Schlüssel ist in der .env hinterlegt' : ai.has_key[p] ? 'Schlüssel ist gespeichert' : 'Noch kein Schlüssel';
   return `<section class="section" aria-label="KI"><h2>KI</h2>
     <div class="segmented" role="radiogroup" aria-label="Aktiver Anbieter">
       ${Object.entries(ai.providers).map(([k, l]) => `<label><input type="radio" name="ai-provider" value="${k}" ${ai.provider === k ? 'checked' : ''}>${l}${ai.provider === k ? ' (aktiv)' : ''}</label>`).join('')}
     </div>
-    <div class="item"><span class="grow"><span class="t" style="display:block">Einstellungen für</span><span class="s">Modelle und Schlüssel je Anbieter</span></span>
+    <div class="item"><span class="grow"><span class="t" style="display:block">Einstellungen für</span></span>
       <select id="ai-view" aria-label="Anbieter bearbeiten">${Object.entries(ai.providers).map(([k, l]) => `<option value="${k}" ${p === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     ${ai.roles.map(([role, label]) => `<div class="item"><label class="grow t" for="m-${role}">${esc(label)}</label>
       <select id="m-${role}" data-ai-role="${role}" data-ai-provider="${p}">${ai.options[p].map(([id, l]) => `<option value="${id}" ${ai.models[p][role] === id ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`).join('')}
@@ -700,7 +759,7 @@ function aiSection(ai) {
       <input id="ai-key" type="password" autocomplete="off" placeholder="${ai.key_in_env[p] ? 'In .env hinterlegt' : `API-Schlüssel ${esc(ai.providers[p])}`}" ${ai.key_in_env[p] ? 'disabled' : ''}>
       <button class="btn tonal small" type="submit" ${ai.key_in_env[p] ? 'disabled' : ''}>Speichern</button>
     </form>
-    <div class="item"><span class="grow s">${keyNote}. ${p === 'deepseek' ? 'Schlüssel von platform.deepseek.com.' : 'Schlüssel von console.anthropic.com.'}</span>
+    <div class="item"><span class="grow s">${ai.key_in_env[p] || ai.has_key[p] ? keyNote : `${keyNote}. ${p === 'deepseek' ? 'Schlüssel von platform.deepseek.com.' : 'Schlüssel von console.anthropic.com.'}`}</span>
       ${ai.has_key[p] && !ai.key_in_env[p] ? `<button class="btn text small" data-ai-key-del="${p}">Entfernen</button>` : ''}</div>
   </section>`;
 }
@@ -721,27 +780,26 @@ function renderProfile() {
       </div></div></div>
   </section>
   <section class="section"><h2>Sprache</h2>
-    <div class="item"><label for="lang-select" class="grow"><span class="t" style="display:block">Sprache</span><span class="s">Für die App, den Chat und den Morgenbrief</span></label>
+    <div class="item"><label for="lang-select" class="grow"><span class="t" style="display:block">Sprache</span></label>
       <select id="lang-select" name="language" data-no-i18n>${UI_LANGUAGES.map(([k, l]) => `<option value="${k}" ${(p.language || 'en') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
   </section>
   <section class="section"><h2 id="h-theme">Erscheinungsbild</h2>
     <div class="segmented three" role="radiogroup" aria-labelledby="h-theme">
       ${[['light', 'Hell'], ['dark', 'Dunkel'], ['system', 'Wie Gerät']].map(([k, l]) => `<label><input type="radio" name="theme" value="${k}" ${(window.meintagTheme?.get() || 'system') === k ? 'checked' : ''}>${l}</label>`).join('')}
     </div>
-    <p class="body-m muted" style="padding:8px 16px 4px">Gilt nur für dieses Gerät.</p>
   </section>
   <section class="section" aria-label="Morgenbrief"><h2>Morgenbrief</h2>
     <label class="item"><span class="grow t">Uhrzeit</span><input type="time" id="brief-time" value="${esc(p.brief_time || '07:30')}"></label>
     <label class="item"><span class="grow t">Benachrichtigung auf diesem Gerät</span><input type="checkbox" role="switch" class="switch" id="push-switch" ${S.pushOn ? 'checked' : ''}></label>
   </section>
   <section class="section" aria-label="Begleitung"><h2>Begleitung</h2>
-    <label class="item"><span class="grow"><span class="t" style="display:block">Hinweis bei fälligen Aufgaben</span><span class="s">Mit Uhrzeit: zur Uhrzeit. Ohne: Sammel-Hinweis</span></span>
+    <label class="item"><span class="grow"><span class="t" style="display:block">Hinweis bei fälligen Aufgaben</span></span>
       <input type="checkbox" role="switch" class="switch" data-set="due_notify_enabled" ${p.companion?.due_notify_enabled ? 'checked' : ''}></label>
     <label class="item"><span class="grow t">Sammel-Hinweis um</span><input type="time" data-set="due_notify_time" value="${esc(p.companion?.due_notify_time || '09:00')}"></label>
-    <label class="item"><span class="grow"><span class="t" style="display:block">Abend-Check-in</span><span class="s">Was hat geklappt, was wandert auf morgen?</span></span>
+    <label class="item"><span class="grow"><span class="t" style="display:block">Abend-Check-in</span></span>
       <input type="checkbox" role="switch" class="switch" data-set="checkin_enabled" ${p.companion?.checkin_enabled ? 'checked' : ''}></label>
     <label class="item"><span class="grow t">Uhrzeit Check-in</span><input type="time" data-set="checkin_time" value="${esc(p.companion?.checkin_time || '20:30')}"></label>
-    <label class="item"><span class="grow"><span class="t" style="display:block">Wochenplanung</span><span class="s">Ausblick und Prioritäten für die Woche</span></span>
+    <label class="item"><span class="grow"><span class="t" style="display:block">Wochenplanung</span></span>
       <input type="checkbox" role="switch" class="switch" data-set="weekly_enabled" ${p.companion?.weekly_enabled ? 'checked' : ''}></label>
     <div class="item"><label for="weekly-day" class="grow t">Tag und Uhrzeit</label>
       <select id="weekly-day" data-set="weekly_day">${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'].map((w, i) => `<option value="${i}" ${(p.companion?.weekly_day ?? 0) === i ? 'selected' : ''}>${w}</option>`).join('')}</select>
@@ -764,7 +822,7 @@ function renderProfile() {
       <input id="news-url" type="url" inputmode="url" placeholder="Eigener RSS-Feed (Adresse)" autocomplete="off">
       <input id="news-name" type="text" maxlength="40" placeholder="Name (optional)" aria-label="Name (optional)">
       <button class="btn tonal small">Hinzufügen</button></form>
-    ${p.news_status ? `<div class="item"><span class="s">Letzter Abruf ${esc(dayLabel(p.news_status.at))}: ${esc(Object.entries(p.news_status.counts).map(([k, v]) => `${k} ${v}`).join(' · ') || '–')}${p.news_status.errors?.length ? `<br>Probleme: ${esc(p.news_status.errors.join('; '))}` : ''}</span></div>` : ''}
+    ${p.news_status?.errors?.length ? `<div class="item"><span class="s">Letzter Abruf ${esc(dayLabel(p.news_status.at))}: ${esc(Object.entries(p.news_status.counts).map(([k, v]) => `${k} ${v}`).join(' · ') || '–')}${p.news_status.errors?.length ? `<br>Probleme: ${esc(p.news_status.errors.join('; '))}` : ''}</span></div>` : ''}
   </section>
   <section class="section" aria-label="Wetter-Orte"><h2>Wetter-Orte</h2>
     ${S.editLocation ? `<form class="item add-place" id="location-form">
@@ -772,7 +830,7 @@ function renderProfile() {
       <input id="location-name" type="text" placeholder="Ort, z. B. Hamburg" value="${esc((p.location || '').split(',')[0])}" autocomplete="off">
       <button type="button" class="btn text small" data-location-cancel>Abbrechen</button>
       <button class="btn tonal small">Speichern</button></form>`
-    : `<div class="item"><span class="grow"><span class="t" style="display:block">${esc(p.location || 'Noch kein Ort')}</span><span class="s">Hier bist du · für Wetter, Warnungen und Feiertage</span></span>
+    : `<div class="item"><span class="grow"><span class="t" style="display:block">${esc(p.location || 'Noch kein Ort')}</span></span>
       <button type="button" class="btn text small" data-location-edit>Ändern</button></div>`}
     ${(p.weather_places || []).map((w) => `<div class="item tight"><span class="grow"><span class="t" style="display:block" data-no-i18n>${esc(w.display || w.name)}</span>${w.label ? `<span class="s">${esc(w.label)}</span>` : ''}</span>
       <button class="icon-btn" data-place-del="${esc(w.name)}" aria-label="Entfernen: ${esc(w.name)}">${ICON.x}</button></div>`).join('')}
@@ -789,7 +847,7 @@ function renderProfile() {
     + (p.memory.length ? p.memory.map((m) => `
     <div class="item tight"><p class="grow t">${esc(m.text)}</p>
       <button class="icon-btn" data-forget="${esc(m.id)}" aria-label="Vergessen: ${esc(m.text)}">${ICON.x}</button></div>`).join('')
-    : '<div class="item"><span class="s">Noch nichts. Sag mir einfach im Chat, was dir wichtig ist oder was ich anders machen soll.</span></div>') + '</details>';
+    : '<div class="item"><span class="s">Noch nichts gespeichert.</span></div>') + '</details>';
   {
     const KIND = { ziel: 'Ziel', routine: 'Routine', hobby: 'Hobby' };
     const kindSel = (v, id) => `<select id="${id}" aria-label="Art">${Object.entries(KIND).map(([k, l]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -810,7 +868,7 @@ function renderProfile() {
     : `<button class="btn filled small" data-action="${g.has_client ? 'google-connect' : 'google-setup'}">Verbinden</button>`;
   html += `<section class="section" aria-label="Verbunden"><h2>Verbunden</h2>
     <div class="item"><div class="grow"><p class="t">Google Kalender &amp; Aufgaben</p>
-      <span class="s email">${p.calendar ? (g.email ? `Als ${esc(g.email)}` : 'Verbunden') + (p.tasks ? ' · Listen „Alle Aufgaben“ und „Heute“ synchron' : '') : 'Nicht verbunden'}</span></div>${gBtn}</div>
+      <span class="s email">${p.calendar ? (g.email ? `Als ${esc(g.email)}` : 'Verbunden') + (p.tasks ? ` · ${tr('Listen')} „${esc(p.task_lists?.all || 'Alle Aufgaben')}“ ${tr('und')} „${esc(p.task_lists?.today || 'Heute')}“ ${tr('synchron')}` : '') : 'Nicht verbunden'}</span></div>${gBtn}</div>
     ${!p.calendar && g.has_client && !g.shared_app ? '<div class="item"><span class="grow s">Zugangsdaten sind gespeichert.</span><button class="btn text small" data-action="google-setup">Ändern</button></div>' : ''}
     ${calendarRows(p)}
     ${p.location ? `<div class="item"><span class="grow t">Wetter-Ort</span><span class="ok">${esc(p.location)}</span></div>` : ''}
@@ -818,19 +876,19 @@ function renderProfile() {
   ${aiSection(p.ai)}
   <section class="section" aria-label="Kosten"><h2>Kosten diesen Monat</h2>
     <div class="item"><span class="grow"><span class="t" style="display:block">ca. ${usd(p.usage?.usd ?? 0)} gesamt</span>
-      <span class="s">${p.usage?.calls ?? 0} Anfragen · Schätzung nach Listenpreis. Genaue Abrechnung bei Anthropic bzw. DeepSeek.</span></span></div>
+      <span class="s">${p.usage?.calls ?? 0} Anfragen</span></span></div>
     ${(p.usage?.rows || []).map((r) => `<div class="item"><span class="grow"><span class="t" style="display:block">${esc(r.provider)} · ${esc(modelLabel(p.ai, r.model))}</span><span class="s">${r.calls} Anfragen</span></span><span class="value">${r.usd === null ? 'Preis unbekannt' : usd(r.usd)}</span></div>`).join('')}
   </section>
   <section class="section" aria-label="Daten"><h2>Daten</h2>
-    <div class="item"><label for="retention" class="grow"><span class="t" style="display:block">Chatverlauf behalten</span><span class="s">Ältere Nachrichten verschwinden aus der Ansicht. Was ich über dich weiß, bleibt.</span></label>
+    <div class="item"><label for="retention" class="grow"><span class="t" style="display:block">Chatverlauf behalten</span></label>
       <select id="retention">${[[7, '7 Tage'], [30, '30 Tage'], [365, '1 Jahr'], [0, 'Nie löschen']].map(([v, l]) => `<option value="${v}" ${(p.chat_retention_days ?? 30) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-    <div class="item"><span class="grow s">Alles zurücksetzen und neu anfangen. Kalender und Aufgaben bei Google bleiben erhalten.</span>
+    <div class="item"><span class="grow t">Alles zurücksetzen</span>
       <button class="btn outlined small" data-action="reset">Alles löschen</button></div>
   </section>
   <section class="section" aria-label="Hilfe"><h2>Hilfe &amp; Support</h2>
-    <div class="item"><span class="grow"><span class="t" style="display:block">Frage, Problem oder Idee?</span><span class="s">Schreib mir, die Nachricht geht direkt an mich.</span></span>
+    <div class="item"><span class="grow"><span class="t" style="display:block">Frage, Problem oder Idee?</span></span>
       <a class="btn tonal small" href="/support?lang=${getLang()}" target="_blank" rel="noopener">Support</a></div>
-    <div class="item"><span class="grow s"><a href="/${getLang() === 'de' ? 'datenschutz' : 'privacy'}" target="_blank" rel="noopener">Datenschutz</a> · <a href="/terms" target="_blank" rel="noopener">Nutzungsbedingungen</a> · <a href="/${getLang() === 'de' ? 'ueber' : 'about'}" target="_blank" rel="noopener">Über Mein Tag</a></span></div>
+    <div class="item legal-links"><a href="/${getLang() === 'de' ? 'datenschutz' : 'privacy'}" target="_blank" rel="noopener">Datenschutz</a><a href="/terms${getLang() === 'de' ? '?lang=de' : ''}" target="_blank" rel="noopener">Nutzungsbedingungen</a><a href="/${getLang() === 'de' ? '?lang=de' : ''}" target="_blank" rel="noopener">Über Mein Tag</a></div>
   </section>
   ${accountSection(p.account)}
   <button class="btn text" data-action="logout">Abmelden</button>`;
@@ -853,7 +911,7 @@ function calendarRows(p) {
   if (opts.length > 1) h += `<div class="item"><label for="cal-write" class="grow t">Neue Termine in</label>
       <select id="cal-write" data-no-i18n>${opts.map(([v, l]) => `<option value="${esc(v)}" ${p.calendar_write === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
   // Abonnierte Kalender (.ics / webcal)
-  h += `<div class="item"><div class="grow"><p class="t">Kalender-Abos (.ics)</p><span class="s">${tr('Nur lesen, z. B. Schulferien, Feiertage oder ein geteilter Kalender')}</span></div></div>`;
+  h += `<div class="item"><div class="grow"><p class="t">Kalender-Abos (.ics)</p></div></div>`;
   h += (p.ics_feeds || []).map((f) => `<div class="item"><span class="grow"><span class="t" style="display:block" data-no-i18n>${esc(f.name)}</span><span class="s" data-no-i18n>${esc(f.host)}</span></span>
       <button class="icon-btn" data-ics-del="${esc(f.id)}" aria-label="${tr('Entfernen')}: ${esc(f.name)}">${ICON.x}</button></div>`).join('');
   h += `<form class="item add-place" id="ics-form"><label for="ics-url" class="sr">iCal-Adresse</label><input id="ics-url" type="url" placeholder="https://… oder webcal://…" required>
@@ -915,8 +973,8 @@ function accountSection(acc) {
   </section>`;
   return `<section class="section" aria-label="Konten"><h2>Konten</h2>
     <form class="item add-place" id="owner-user-form">
-      <label for="owner-user" class="grow t">Dein Benutzername</label>
-      <input id="owner-user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" value="${esc(acc.username || '')}" placeholder="z. B. annika" style="max-width:9em">
+      <label for="owner-user" class="t" style="flex:none">Benutzername</label>
+      <input id="owner-user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" value="${esc(acc.username || '')}" placeholder="z. B. annika" style="flex:1;min-width:0">
       <button class="btn tonal small" type="submit">Speichern</button>
     </form>
     <div id="accounts-box"><div class="item"><span class="grow s">Lädt …</span></div></div>
@@ -926,20 +984,46 @@ function accountSection(acc) {
       <button class="btn tonal small" type="submit">Einladen</button>
     </form>
     <div id="invite-result"></div>
-    <div class="item"><span class="grow s">Nur wer einen Einladungslink hat, kann ein Konto anlegen. Jeder Link gilt einmal und 7 Tage. Jedes Konto braucht einen eigenen API-Schlüssel und hat getrennte Daten.</span></div>
+    <div class="item"><span class="grow s">Nur wer einen Einladungslink hat, kann ein Konto anlegen. Jeder Link gilt einmal und 7 Tage. Jedes Konto hat getrennte Daten und nutzt einen eigenen API-Schlüssel oder, wenn du es einschaltest, deinen.</span></div>
   </section>`;
+}
+const usd2 = (n) => `$${Number(n || 0).toFixed(2)}`;
+const opt = (vals, cur, fmt) => vals.map((v) => `<option value="${v}" ${Number(cur) === v ? 'selected' : ''}>${fmt(v)}</option>`).join('');
+function sharedAiHtml(a, ownerHasKey) {
+  const s = a.shared_ai || { enabled: false };
+  if (a.disabled) return '';
+  return `<div class="shared-ai" data-shared="${a.id}">
+    <label class="shared-row"><span class="grow"><span class="t" style="display:block">Nutzt meinen KI-Schlüssel</span>${ownerHasKey ? '' : `<span class="s">${tr('Du hast selbst noch keinen Schlüssel gespeichert.')}</span>`}</span>
+      <input type="checkbox" role="switch" class="switch" data-shared-on ${s.enabled ? 'checked' : ''} ${ownerHasKey || s.enabled ? '' : 'disabled'}></label>
+    ${s.enabled ? `<div class="shared-limits">
+      <label>${tr('Pro Tag')}<select data-shared-day>${opt([0.1, 0.25, 0.5, 1, 2, 5], s.daily_usd, usd2)}</select></label>
+      <label>${tr('Pro Monat')}<select data-shared-month>${opt([1, 2, 5, 10, 20, 50], s.monthly_usd, usd2)}</select></label>
+      <label>${tr('Nachrichten pro Tag')}<select data-shared-msgs>${opt([10, 20, 40, 80, 150], s.daily_msgs, (v) => v)}</select></label>
+    </div>
+    <p class="s shared-use">${tr('Verbraucht')}: ${tr('heute')} ${usd2(a.usage?.day_usd)} · ${tr('diesen Monat')} ${usd2(a.usage?.month_usd)} · ${a.usage?.msgs ?? 0} ${tr('Nachrichten heute')}</p>` : ''}
+  </div>`;
 }
 function renderAccounts(d) {
   const box = $('#accounts-box'); if (!box) return;
-  const accs = d.accounts.map((a) => `<div class="item"><span class="grow"><span class="t" style="display:block" data-no-i18n>${esc(a.name || a.username)} <span class="muted">@${esc(a.username)}</span></span>
+  const accs = d.accounts.map((a) => `<div class="item acct"><span class="grow"><span class="t" style="display:block" data-no-i18n>${esc(a.name || a.username)} <span class="muted">@${esc(a.username)}</span></span>
       <span class="s">${a.disabled ? tr('Deaktiviert') : `${tr('Zuletzt angemeldet')}: ${fmtDay(a.last_login)}`}</span></span>
-      <button class="btn text small" data-acc-disable="${a.id}" data-disabled="${a.disabled ? '0' : '1'}">${a.disabled ? 'Aktivieren' : 'Deaktivieren'}</button>
+      <span class="acct-actions"><button class="btn text small" data-acc-disable="${a.id}" data-disabled="${a.disabled ? '0' : '1'}">${a.disabled ? 'Aktivieren' : 'Deaktivieren'}</button>
       <button class="btn text small" data-acc-reset="${a.id}">Passwort-Link</button>
-      <button class="btn text small danger-text" data-acc-delete="${a.id}" data-acc-name="${esc(a.username)}">Löschen</button></div>`).join('');
+      <button class="btn text small danger-text" data-acc-delete="${a.id}" data-acc-name="${esc(a.username)}">Löschen</button></span>
+      ${sharedAiHtml(a, d.owner_has_key)}</div>`).join('');
   const invs = d.invites.map((i) => `<div class="item"><span class="grow"><span class="t" style="display:block">${i.kind === 'reset' ? `${tr('Passwort-Link')} · <span data-no-i18n>@${esc(i.username || '')}</span>` : `${tr('Einladung')}${i.note ? ` · <span data-no-i18n>${esc(i.note)}</span>` : ''}`}</span><span class="s">${tr('Gültig bis')} ${fmtDay(i.expires)}</span></span>
       <button class="btn text small" data-inv-delete="${i.id}">Zurückziehen</button></div>`).join('');
   box.innerHTML = accs + invs || '<div class="item"><span class="grow s">Noch keine weiteren Konten.</span></div>';
 }
+// Geteilter KI-Zugang: Schalter und Limits speichern sofort
+document.addEventListener('change', async (e) => {
+  const box = e.target.closest('[data-shared]'); if (!box) return;
+  const v = (sel) => box.querySelector(sel)?.value;
+  try {
+    const j = await api('/api/accounts/shared-ai', { id: box.dataset.shared, enabled: box.querySelector('[data-shared-on]').checked, daily_usd: v('[data-shared-day]'), monthly_usd: v('[data-shared-month]'), daily_msgs: v('[data-shared-msgs]') });
+    const d = await api('/api/accounts'); renderAccounts({ ...d, accounts: j.accounts }); toast('Gespeichert');
+  } catch (err) { toast(err.message); }
+});
 async function loadAccounts() { try { renderAccounts(await api('/api/accounts')); } catch (e) { toast(e.message); } }
 $('#profile').addEventListener('submit', async (e) => {
   if (e.target.id === 'invite-form') {
@@ -1232,7 +1316,7 @@ document.addEventListener('click', async (e) => {
   if (el.dataset.send) { if (S.tab !== 'chat') setTab('chat'); send(el.dataset.send === 'Onboarding' ? 'Onboarding' : tr(el.dataset.send)); return; } // „Onboarding“ ist ein Befehl und bleibt
   const a = el.dataset.action;
   if (a === 'brief') { if (S.tab !== 'chat') setTab('chat'); runBrief(); }
-  if (a === 'add-task') { if (S.tab === 'profile') setTab('today'); $('#add-form').reset(); dlg.showModal(); $('#add-name').focus(); return; }
+  if (a === 'new-menu') { openMenu(el); return; }
   if (a === 'brief-change') { input.focus(); input.placeholder = tr('Was soll ich anders eintragen?'); return; }
   if (a === 'push-test') {
     await checkPush().catch(() => {});
@@ -1282,7 +1366,7 @@ async function startApp() {
   checkPush().catch(() => {});
   const gp = new URLSearchParams(location.search).get('google');
   if (gp || location.hash === '#profile') {
-    history.replaceState(null, '', '/');
+    history.replaceState(null, '', '/app');
     setTab('profile');
     const msg = { ok: 'Google ist verbunden! Deine Aufgaben werden jetzt abgeglichen.', abgebrochen: 'Verbindung abgebrochen', abgelaufen: 'Das hat zu lange gedauert, bitte nochmal verbinden', fehlt: 'Bitte zuerst die Zugangsdaten eintragen', fehler: 'Google hat die Verbindung abgelehnt. Stimmt die Weiterleitungs-Adresse im Google-Client?' }[gp];
     if (msg) toast(msg);
@@ -1293,6 +1377,6 @@ startI18n();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 const inviteParam = new URLSearchParams(location.search).get('invite');
 fetch('/api/session', { credentials: 'same-origin' }).then((r) => r.json())
-  .then((j) => (inviteParam && !j.authed ? showSignup(inviteParam) : j.authed ? (inviteParam && history.replaceState(null, '', '/'), startApp()) : showLogin()))
+  .then((j) => (inviteParam && !j.authed ? showSignup(inviteParam) : j.authed ? (inviteParam && history.replaceState(null, '', '/app'), startApp()) : navigator.onLine ? location.replace('/?login=1') : showLogin()))
   .catch(() => showLogin());
 

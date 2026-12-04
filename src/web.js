@@ -11,6 +11,8 @@ import { fmtEvent, GOOGLE_SCOPES } from './calendar.js';
 import { personaOf } from './personas.js';
 import { placeLabel } from './weather.js';
 import { siteHeader, siteFooter } from './site.js';
+import { budgetOf } from './usage.js';
+import { listNames } from './tasks.js';
 import { queueSettingNote } from './chat.js';
 import { defaultState } from './store.js';
 import { usageSummary } from './usage.js';
@@ -63,8 +65,8 @@ export function createWebTransport(ctx, vapid, env = process.env) {
     noWindow: true,
     async sendText(text, opts = {}) {
       logMessage(ctx.state, ctx.save, 'assistant', text, opts.kind, null, opts.meta);
-      if (opts.push) await pushAll(ctx, vapid, env, { url: '/', ...opts.push });
-      if (opts.kind === 'brief') { const t = L(ctx.state); await pushAll(ctx, vapid, env, { title: ctx.state.profile.assistant_name ? `${ctx.state.profile.assistant_name}: ${t('Guten Morgen')} ☀️` : `${t('Guten Morgen')} ☀️`, body: t('Dein Tagesplan ist da. Tippe zum Öffnen.'), url: '/' }); }
+      if (opts.push) await pushAll(ctx, vapid, env, { url: '/app', ...opts.push });
+      if (opts.kind === 'brief') { const t = L(ctx.state); await pushAll(ctx, vapid, env, { title: ctx.state.profile.assistant_name ? `${ctx.state.profile.assistant_name}: ${t('Guten Morgen')}` : t('Guten Morgen'), body: t('Dein Tagesplan ist da. Tippe zum Öffnen.'), url: '/app' }); }
     },
     async sendButtons() {}, async sendTemplate() {},
   };
@@ -206,21 +208,21 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
       const st = url.searchParams.get('state') || '';
       const ent = pendingOAuth.get(st); pendingOAuth.delete(st);
       const exp = typeof ent === 'object' ? (ent?.id && ent.id !== (ctx.accountId || 'owner') ? 0 : ent?.exp) : ent; // nie in ein fremdes Konto speichern
-      if (!exp || exp < Date.now()) return redirect(res, '/?google=abgelaufen#profile');
-      if (url.searchParams.get('error')) return redirect(res, '/?google=abgebrochen#profile');
+      if (!exp || exp < Date.now()) return redirect(res, '/app?google=abgelaufen#profile');
+      if (url.searchParams.get('error')) return redirect(res, '/app?google=abgebrochen#profile');
       const c = ctx.calendar.creds();
       const r = await fetch('https://oauth2.googleapis.com/token', {
         method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ code: url.searchParams.get('code') || '', client_id: c.id, client_secret: c.secret, redirect_uri: redirectUri(req), grant_type: 'authorization_code' }),
       });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.refresh_token) { console.error('Google-Verbindung fehlgeschlagen:', j.error_description || j.error || r.status); return redirect(res, '/?google=fehler#profile'); }
+      if (!r.ok || !j.refresh_token) { console.error('Google-Verbindung fehlgeschlagen:', j.error_description || j.error || r.status); return redirect(res, '/app?google=fehler#profile'); }
       state.google = { ...state.google, refresh_token: j.refresh_token, connected_at: new Date().toISOString() };
       ctx.save(); ctx.calendar.reset(); ctx.tasks?.reset();
       state.google.email = await ctx.calendar.email(); state.google.email_fp = crypto.createHash('sha256').update(j.refresh_token).digest('hex').slice(0, 16); ctx.save();
       ctx.tasks?.sync();
       console.log(`Google verbunden${state.google.email ? ` (${state.google.email})` : ''}`);
-      return redirect(res, '/?google=ok#profile');
+      return redirect(res, '/app?google=ok#profile');
     }
     const authed = auth ? !!auth.authed : validToken(cookies(req).sid);
     if (route === 'GET /api/session') return json(res, 200, { authed });
@@ -235,10 +237,23 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
       case 'POST /api/chat': {
         const { text } = await readJson(req);
         if (typeof text !== 'string' || !text.trim()) return json(res, 400, { error: 'Text fehlt' });
+        // Geteilter KI-Zugang: Länge, Anzahl pro Tag und Kostenlimit vor dem Aufruf prüfen
+        const sh = env.__shared?.();
+        if (sh) {
+          const t = L(state);
+          if (text.length > 1500) return json(res, 400, { error: t('Die Nachricht ist zu lang (höchstens 1500 Zeichen).') });
+          const b = budgetOf(state, sh, ctx.today());
+          if (b.over || b.msgs >= b.daily_msgs) {
+            const user = logMessage(state, ctx.save, 'user', text.trim());
+            const msg = logMessage(state, ctx.save, 'assistant', b.kind === 'month' ? t('Für diesen Monat ist dein KI-Kontingent aufgebraucht. Termine und Aufgaben kannst du in der Übersicht weiter selbst eintragen.') : t('Für heute ist dein KI-Kontingent aufgebraucht. Morgen geht es weiter. Termine und Aufgaben kannst du in der Übersicht weiter selbst eintragen.'));
+            return json(res, 200, { user, messages: [msg] });
+          }
+          state.shared_msgs = { date: ctx.today(), n: b.msgs + 1 };
+        }
         const cap = capture(ctx);
         const user = logMessage(state, ctx.save, 'user', text.trim());
         await bot.onMessage({ type: 'text', text: text.trim(), id: rid() }, cap);
-        if (!cap.out.length) cap.out.push(logMessage(state, ctx.save, 'assistant', 'Hm, da ist gerade etwas schiefgelaufen. Versuch es gleich nochmal. 🙈'));
+        if (!cap.out.length) cap.out.push(logMessage(state, ctx.save, 'assistant', 'Hm, da ist gerade etwas schiefgelaufen. Versuch es gleich nochmal.'));
         return json(res, 200, { user, messages: cap.out });
       }
       case 'POST /api/feedback': {
@@ -334,6 +349,7 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
             models: Object.fromEntries(Object.keys(PROVIDERS).map((p) => [p, Object.fromEntries(ROLES.map(([r]) => [r, resolveModel(env, r, p)]))])),
             has_key: Object.fromEntries(Object.keys(PROVIDERS).map((p) => [p, !!apiKey(env, p)])),
             key_in_env: { anthropic: !!env.ANTHROPIC_API_KEY, deepseek: !!env.DEEPSEEK_API_KEY },
+            shared: env.__shared?.() ? { by: env.__shared().owner.name, ...budgetOf(state, env.__shared(), ctx.today()) } : null,
           }, weather_places: (state.profile.weather_places || []).map((p) => ({ name: p.name, display: placeLabel(p, state.profile.language || 'en'), label: p.label })), location: placeLabel(state.profile.location, state.profile.language || 'en'),
           memory: state.memory.slice(-60).reverse().map((m) => ({ id: m.id, text: m.text })), goals,
           calendar: ctx.calendar.googleConfigured ?? ctx.calendar.configured, tasks: !!ctx.tasks?.configured, push_devices: state.push_subs.length,
@@ -341,7 +357,7 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
             calendars: (state.caldav.calendars || []).map((c) => ({ href: c.href, name: c.name, color: c.color, enabled: c.enabled !== false, writable: !!c.writable })) } : { connected: false },
           ics_feeds: (state.ics_feeds || []).map((f) => ({ id: f.id, name: f.name, host: (() => { try { return new URL(f.url.replace(/^webcals?:/i, 'https:')).hostname; } catch { return ''; } })() })),
           calendar_write: ctx.calendar.writeTarget?.() || null,
-          google: { has_client: !!(ctx.calendar.creds().id && ctx.calendar.creds().secret), shared_app: !!ctx.calendar.creds().shared_app, via_env: !!env.GOOGLE_REFRESH_TOKEN && !state.google?.refresh_token, email: await googleEmail(), redirect_uri: redirectUri(req) },
+          task_lists: { all: env.GOOGLE_TASKLIST?.trim() && env.GOOGLE_TASKLIST.trim() !== 'Mein Tag' ? env.GOOGLE_TASKLIST.trim() : listNames(state.profile.language).all, today: env.GOOGLE_TODAY_LIST || listNames(state.profile.language).today }, google: { has_client: !!(ctx.calendar.creds().id && ctx.calendar.creds().secret), shared_app: !!ctx.calendar.creds().shared_app, via_env: !!env.GOOGLE_REFRESH_TOKEN && !state.google?.refresh_token, email: await googleEmail(), redirect_uri: redirectUri(req) },
           onboarding_done: state.onboarding.done,
         });
       }
@@ -516,6 +532,24 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
         await executeTool('add_todo', { title: title.trim().slice(0, 200), ...(due ? { due } : {}), ...(time ? { time } : {}) }, ctx);
         return json(res, 200, todayData(ctx));
       }
+      case 'POST /api/recurring/add': {
+        const { title, every, unit, next_due } = await readJson(req);
+        if (typeof title !== 'string' || !title.trim()) return json(res, 400, { error: 'Titel fehlt' });
+        const n = Math.max(1, Math.min(365, Number(every) || 1));
+        if (!['days', 'weeks', 'months', 'years'].includes(unit)) return json(res, 400, { error: 'Rhythmus fehlt' });
+        await executeTool('add_recurring', { title: title.trim().slice(0, 200), every: n, unit, next_due: next_due || localNow(ctx.tz()).date }, ctx);
+        return json(res, 200, todayData(ctx));
+      }
+      case 'POST /api/event/add': {
+        const { title, date, start, end, location } = await readJson(req);
+        if (typeof title !== 'string' || !title.trim()) return json(res, 400, { error: 'Titel fehlt' });
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return json(res, 400, { error: 'Datum fehlt' });
+        const t = (x) => (/^\d{2}:\d{2}$/.test(x || '') ? x : null);
+        const st = t(start), en = t(end);
+        const ev = { title: title.trim().slice(0, 200), date, ...(st ? { start: st, end: en || `${String(Math.min(23, Number(st.slice(0, 2)) + 1)).padStart(2, '0')}:${st.slice(3)}` } : { all_day: true }), ...(typeof location === 'string' && location.trim() ? { location: location.trim().slice(0, 200) } : {}) };
+        const out = await executeTool('calendar_create', ev, ctx);
+        return json(res, 200, { ok: true, calendar: out?.calendar || null });
+      }
       case 'POST /api/reset': {
         const { confirm } = await readJson(req);
         if (confirm !== 'LÖSCHEN') return json(res, 400, { error: 'Bestätigung fehlt' });
@@ -539,7 +573,7 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
       }
       case 'GET /api/google/start': {
         const c = ctx.calendar.creds();
-        if (!c.id || !c.secret) return redirect(res, '/?google=fehlt#profile');
+        if (!c.id || !c.secret) return redirect(res, '/app?google=fehlt#profile');
         const nonce = crypto.randomBytes(16).toString('hex');
         pendingOAuth.set(nonce, { exp: Date.now() + 10 * 60_000, id: ctx.accountId || 'owner' });
         for (const [k, v] of pendingOAuth) if ((v?.exp ?? v) < Date.now()) pendingOAuth.delete(k);
@@ -634,7 +668,7 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
         return json(res, 200, { ok: true });
       }
       case 'POST /api/push/test':
-        await pushAll(ctx, vapid, env, { title: 'Test ✨', body: L(state)('Benachrichtigungen funktionieren.'), url: '/' });
+        await pushAll(ctx, vapid, env, { title: 'Test', body: L(state)('Benachrichtigungen funktionieren.'), url: '/app' });
         return json(res, 200, { ok: true, subscribers: state.push_subs.length });
       default: return json(res, 404, { error: 'not found' });
     }
@@ -660,8 +694,8 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
       .replaceAll('{{CONTACT}}', contactHtml)
       .replaceAll('{{SERVER_LOCATION}}', loc ? (en ? ` (location: ${h(loc)})` : ` (Standort: ${h(loc)})`) : '')
       .replaceAll('{{AI}}', h(ai))
-      .replaceAll('{{TASKLIST}}', h(env.GOOGLE_TASKLIST?.trim() && env.GOOGLE_TASKLIST.trim() !== 'Mein Tag' ? env.GOOGLE_TASKLIST.trim() : 'Alle Aufgaben'))
-      .replaceAll('{{TODAYLIST}}', h(env.GOOGLE_TODAY_LIST || 'Heute'))
+      .replaceAll('{{TASKLIST}}', h(env.GOOGLE_TASKLIST?.trim() && env.GOOGLE_TASKLIST.trim() !== 'Mein Tag' ? env.GOOGLE_TASKLIST.trim() : listNames(lang).all))
+      .replaceAll('{{TODAYLIST}}', h(env.GOOGLE_TODAY_LIST || listNames(lang).today))
       .replace(/\{\{T:([a-z_]+)\}\}/g, (_, k) => h(extra.t?.[k] ?? k))
       .replace(/\{\{(LANG|TS|HOME|PRIVACY)\}\}/g, (_, k) => h(extra[k] ?? ''));
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
@@ -674,10 +708,10 @@ export function createWebHandler({ ctx, bot, vapid, env = process.env, oauth = n
     if (page) { servePage(res, ...page, page[0] === 'terms.html' ? { chrome: pageLang(req, url) === 'de' ? 'de' : 'en' } : {}); return; }
     if (url.pathname === '/support' || url.pathname === '/hilfe') {
       const lang = url.pathname === '/hilfe' ? 'de' : pageLang(req, url);
-      servePage(res, 'support.html', lang === 'de' ? 'de' : 'en', { t: SUPPORT_T[lang], LANG: lang, TS: String(Date.now()), HOME: lang === 'de' ? '/ueber' : '/about', PRIVACY: lang === 'de' ? '/datenschutz' : '/privacy' });
+      servePage(res, 'support.html', lang === 'de' ? 'de' : 'en', { t: SUPPORT_T[lang], LANG: lang, TS: String(Date.now()), HOME: lang === 'de' ? '/?lang=de' : '/', PRIVACY: lang === 'de' ? '/datenschutz' : '/privacy' });
       return;
     }
-    const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+    const rel = url.pathname === '/' || url.pathname === '/app' || url.pathname === '/app/' ? 'index.html' : url.pathname.slice(1);
     const file = path.join(PUB, path.normalize(rel));
     if (!file.startsWith(PUB + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404).end('not found'); return; }
     const ext = path.extname(file);

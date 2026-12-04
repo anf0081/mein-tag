@@ -40,7 +40,7 @@ export function createScheduler(ctx, transport) {
     const due = (state.timed || []).filter((r) => !r.done && r.at <= Date.now());
     for (const r of due) {
       r.done = true; ctx.save();
-      const t = L(state); await send(`⏰ ${t('Erinnerung')}: ${r.text}`, { title: `⏰ ${t('Erinnerung')}`, body: r.text, tag: `rem-${r.id}` });
+      const t = L(state); await send(`${t('Erinnerung')}: ${r.text}`, { title: t('Erinnerung'), body: r.text, tag: `rem-${r.id}` });
     }
     state.timed = (state.timed || []).filter((r) => !r.done || Date.now() - r.at < 7 * 864e5);
   }
@@ -59,7 +59,7 @@ export function createScheduler(ctx, transport) {
     // a) Aufgaben mit Uhrzeit: einzeln zur Uhrzeit
     for (const t of state.todos.filter((x) => !x.done && x.due === n.date && x.time && x.time <= n.time && x.notified !== `${x.due} ${x.time}`)) {
       t.notified = `${t.due} ${t.time}`; ctx.save();
-      await send(`📋 ${L(state)('Jetzt dran')}: ${t.title}`, { title: `📋 ${L(state)('Jetzt dran')}`, body: t.title, tag: `todo-${t.id}` });
+      await send(`${L(state)('Jetzt dran')}: ${t.title}`, { title: L(state)('Jetzt dran'), body: t.title, tag: `todo-${t.id}` });
     }
     // b) Heute fällig ohne Uhrzeit, überfällig und fällige Routinen: ein Sammel-Hinweis zur eingestellten Zeit
     if (state.due_digest_date === n.date || !inWindow(n.time, p.due_notify_time || '09:00', 12 * 60)) return;
@@ -72,7 +72,7 @@ export function createScheduler(ctx, transport) {
     const tt = L(state);
     const lines = [...all.map((x) => `- ${x}`), ...(overdue.length ? [`${tt('Überfällig')}: ${overdue.join(', ')}`] : [])];
     const body = [...all, ...overdue.map((x) => `${x} (${tt('überfällig')})`)];
-    await send(`📋 ${tt('Heute fällig')}:\n${lines.join('\n')}`, { title: `📋 ${tt('Heute fällig')} (${body.length})`, body: body.slice(0, 3).join(' · ') + (body.length > 3 ? ` +${body.length - 3}` : ''), tag: 'due' });
+    await send(`${tt('Heute fällig')}:\n${lines.join('\n')}`, { title: `${tt('Heute fällig')} (${body.length})`, body: body.slice(0, 3).join(' · ') + (body.length > 3 ? ` +${body.length - 3}` : ''), tag: 'due' });
   }
 
   async function checkin(n) {
@@ -119,9 +119,9 @@ Schreib eine kurze Wochenvorschau (höchstens 10 Zeilen): die wichtigsten Termin
     if (!fresh.length) return;
     const top = fresh.sort((a, b) => ['yellow', 'orange', 'red'].indexOf(b.levelId) - ['yellow', 'orange', 'red'].indexOf(a.levelId))[0];
     const tw = L(state), lg = state.profile.language;
-    const text = `⚠️ ${tw('Unwetterwarnung')} (${[...new Set(fresh.map((w) => w.source || 'IPMA'))].join(', ')})\n${fresh.map((w) => `- ${describeWarning(w, ctx.tz(), lg)}`).join('\n')}`;
+    const text = `${tw('Unwetterwarnung')} (${[...new Set(fresh.map((w) => w.source || 'IPMA'))].join(', ')})\n${fresh.map((w) => `- ${describeWarning(w, ctx.tz(), lg)}`).join('\n')}`;
     const lw = localWarning(top, lg);
-    await send(text, { title: `⚠️ ${tw('Warnung')} ${lw.level}: ${lw.type}`, body: `${top.area}${fresh.length > 1 ? ` ${tw('und')} ${fresh.length - 1} ${tw('weitere')}` : ''}`, tag: 'warning' });
+    await send(text, { title: `${tw('Warnung')} ${lw.level}: ${lw.type}`, body: `${top.area}${fresh.length > 1 ? ` ${tw('und')} ${fresh.length - 1} ${tw('weitere')}` : ''}`, tag: 'warning' });
   }
 
   async function run(step, fn) { try { await fn(); } catch (e) { console.error(`Zeitplan (${step}):`, e.message); } }
