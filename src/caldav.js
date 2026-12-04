@@ -85,8 +85,9 @@ export function createCaldav({ url, username, password, allowPrivate = false }) 
       const props = okProp(resp);
       const p = (name) => props.map((x) => kid(x, name)).find(Boolean);
       if (!p('resourcetype') || !kid(p('resourcetype'), 'calendar')) continue;
-      const comps = p('supported-calendar-component-set') ? kids(p('supported-calendar-component-set'), 'comp').map((c) => (c.attrs.match(/name="([^"]+)"/i) || [])[1]?.toUpperCase()) : ['VEVENT'];
-      if (!comps.includes('VEVENT')) continue; // reine Erinnerungs-Listen auslassen
+      // iCloud schreibt Attribute mit einfachen Anführungszeichen (name='VEVENT'), andere Server mit doppelten
+      const comps = (p('supported-calendar-component-set') ? kids(p('supported-calendar-component-set'), 'comp') : []).map((c) => (c.attrs.match(/\bname\s*=\s*["']([^"']+)["']/i) || [])[1]?.toUpperCase()).filter(Boolean);
+      if (comps.length && !comps.includes('VEVENT')) continue; // reine Erinnerungs-Listen auslassen
       const privs = p('current-user-privilege-set') ? all(p('current-user-privilege-set'), 'privilege').flatMap((x) => x.children.map((c) => c.name)) : ['write'];
       cals.push({
         href: abs(href, l.url), name: txt(p('displayname')) || 'Kalender',

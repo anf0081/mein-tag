@@ -1,179 +1,216 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="public/logo-dark.svg">
-    <img src="public/logo.svg" width="96" alt="Mein Tag">
+    <img src="public/logo.svg" width="88" alt="Mein Tag">
   </picture>
 </p>
 
-# Mein Tag
+<h1 align="center">Mein Tag</h1>
 
-**Eine persönliche KI-Assistenz für deinen Alltag – selbst gehostet, als installierbare Android-Web-App.**
+<p align="center">
+  <b>A calm AI day planner for ADHD brains and everyone who juggles too much.</b><br>
+  Self-hosted · installable on phone and desktop · zero npm dependencies
+</p>
 
-*English summary: Mein Tag is a self-hosted personal assistant PWA (UI in German, English and Portuguese). You chat with it like with a friend; it manages to-dos, routines, birthdays, trips and goals, syncs with Google Calendar and Google Tasks, and sends you a morning brief with your day plan, weather and news via push notification. Runs on Node.js 22+ with zero npm dependencies. Uses Claude (Anthropic) or DeepSeek as the AI.*
+<p align="center">
+  <b>English</b> · <a href="README.de.md">Deutsch</a>
+</p>
+
+<p align="center">
+  <a href="https://assistant.annikafriese.de">Website</a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#inviting-other-people">Accounts for others</a> ·
+  <a href="LICENSE">MIT license</a>
+</p>
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/site/en-chat-dark.webp"><img src="public/site/en-chat.webp" width="250" alt="A brain dump in the chat"></picture>
+  &nbsp;
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/site/en-brief-dark.webp"><img src="public/site/en-brief.webp" width="250" alt="The morning brief with weather and day plan"></picture>
+  &nbsp;
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/site/en-today-dark.webp"><img src="public/site/en-today.webp" width="250" alt="Today's overview"></picture>
+</p>
+
+*Mein Tag* is German for "my day". The app speaks English, German, Spanish, French, Italian and Portuguese.
 
 ---
 
-Du chattest mit deiner Assistenz wie mit einer guten Freundin: warm, mit Humor, aber sachlich und auf Augenhöhe. Sie kennt deine Termine, Aufgaben, Fristen, Routinen, Geburtstage (Geschenk, Karte oder Anruf?), Reisen und Packlisten, Arzttermine, Haustiere und deine Ziele, Hobbys und Gewohnheiten. Jeden Morgen bekommst du einen Brief mit allem, was heute ansteht.
+## How it works
 
-## Funktionen
+1. **Brain dump.** Type or say whatever is on your mind, typos and all. Mein Tag sorts it into appointments, tasks, routines and birthdays, and shows under every reply exactly what it saved.
+2. **Morning brief.** Every morning a card with a short intro, the weather, your appointments as a timeline and only as many tasks as realistically fit around them.
+3. **Reschedule.** Whatever doesn't fit today gets a concrete new day instead of a red counter. One tap on "Yes, add it like that" and it's done.
+4. **Overview.** Today's appointments, tasks and routines in the order of the brief, ready to tick off, move or add to.
 
-- **Chat** mit Onboarding, das dich Schritt für Schritt kennenlernt (Abschnitte für Kinder, Tiere, Zuhause usw. lassen sich überspringen). Alles lässt sich per Nachricht eintragen und ändern, auch per Spracheingabe.
-- **Morgenbrief** als Push und als übersichtliche Karte im Chat: kurze Einleitung, Wetter mit Temperaturen, Tagesplan als Zeitleiste (Termine, Aufgaben, Routinen, Ziele), „Neu einplanen“ mit konkreten Tagen und Ja-Knopf, Ziele und Routinen, Vorausschau und Nachrichten (übersetzt in deine Sprache). Die KI schreibt den Brief in einem festen Format (nur eine Kennung wie `[plan]` als Überschriftszeile, die App setzt den Titel; jede Planzeile mit der Kennung des Eintrags wie `{a3}`; keine Emojis; siehe `BRIEF_SYSTEM` in `src/brief.js`), die App zeichnet daraus die Karte. Mit 👍/👎 lernt die Assistenz deinen Stil.
-- **Übersicht** mit Tagesansicht (vor- und zurückblättern, Abgehaktes bleibt bis zum nächsten Tag sichtbar), Aufgaben der nächsten 7 Tage samt fälliger Routinen, „Später“, „Ohne Datum“, allen Routinen und erledigten Aufgaben. Alles lässt sich bearbeiten, Rückgängig per Strg/Cmd+Z.
-- **Begleitung**: Erinnerungen zu einer Uhrzeit, Hinweise zu fälligen Aufgaben, Abend-Check-in, Wochenplanung, Fokus-Modus.
-- **Google Kalender** (lesen, anlegen, ändern, löschen) und **Google Aufgaben** (Zwei-Wege-Sync mit „Alle Aufgaben“ plus Liste „Heute“ für das Homescreen-Widget).
-- **Alles nach deinem Ort**: Stellst du deinen Ort ein, richten sich Wetter, Unwetterwarnungen, Feiertage, Zeitzone und die Nachrichten des Landes automatisch danach.
-- **Wetter** für deinen Ort und weitere Orte (open-meteo.com, kostenlos).
-- **Feiertage**: Portugal inkl. Madeira/Azoren und einiger Gemeinden, Deutschland bundesweit, alle anderen Länder landesweit über [date.nager.at](https://date.nager.at).
-- **Unwetterwarnungen** als Push, jeweils vom zuständigen Wetterdienst:
-  - Deutschland: DWD (über die freie [Bright-Sky-API](https://brightsky.dev), genau für den Ort)
-  - Portugal: IPMA (Festland nach Bezirk, Madeira, Porto Santo)
-  - USA: National Weather Service (genau für den Ort)
-  - Vereinigtes Königreich: Met Office (nach Region)
-  - Österreich, Schweiz, Luxemburg, Belgien, Irland und weitere europäische Länder: [MeteoAlarm](https://meteoalarm.org) (nach dem Namen der Region)
-  - Brasilien: INMET (nach Bundesstaat, noch experimentell)
-- **Nachrichten**: die großen öffentlichen Nachrichtenangebote der deutsch-, englisch- und portugiesischsprachigen Länder (tagesschau, ORF, SRF, RTP, g1, Agência Brasil, BBC, RTÉ, NPR, CBC, ABC, RNZ, DW), automatisch passend zu deinem Land. Weitere Quellen aus der Liste oder beliebige eigene RSS-Feeds lassen sich unter **Über dich** hinzufügen.
-- **KI-Anbieter** in der App umschaltbar: Claude (Anthropic) oder DeepSeek, Modell pro Aufgabe wählbar, Kostenübersicht pro Monat.
-- **Datenschutz**: Alle Daten liegen in einer Datei auf deinem Server. Tägliches Backup, Löschen auf Knopfdruck.
-- **Handy und Computer**: Auf dem Handy eine App mit Navigation unten. Auf dem Laptop eine eigene Desktop-Ansicht mit Seitenleiste, Chat in Lesebreite und der Übersicht daneben (ab 1280 px), die Übersicht und „Über dich“ mehrspaltig.
+## Features
 
-**Sprachen:** Deutsch, Englisch, Spanisch, Französisch, Italienisch und Portugiesisch. Die Sprache unter **Über dich** gilt für die Oberfläche, die Assistenz und die Benachrichtigungen. Vor dem Login richtet sich die Oberfläche nach der Sprache des Browsers.
+**Planning**
+- Chat with a getting-to-know-you onboarding, voice input and tools to save and change things
+- Morning brief as a push notification and as a card: weather with temperatures, day plan as a timeline, rescheduling, goals & routines, looking ahead, news, and a thought for the day if you want one
+- Overview with a day view (browse back and forth), next 7 days, later, no date, routines and done; a "New" menu for task, appointment, routine, goal or hobby
+- Companion features: reminders at a set time, nudges for due tasks, evening check-in, weekly planning, focus mode
+- "Good" / "Improve" under the brief teaches the assistant your style
 
-## Was du brauchst
+**Calendars and tasks**
+- Google Calendar (read, create, change, delete) and Google Tasks with two-way sync, plus a second list just for today (for the home screen widget)
+- Apple Calendar (iCloud) and other CalDAV servers (Nextcloud, Fastmail, mailbox.org …), read and write
+- Calendar subscriptions (.ics / webcal), e.g. school holidays, read only
 
-- Einen kleinen Linux-Server (z. B. Ubuntu-VPS) mit **Node.js 22+**
-- Eine **(Sub-)Domain** mit HTTPS (Push-Benachrichtigungen funktionieren nur über HTTPS)
-- Einen API-Schlüssel von **Anthropic** ([console.anthropic.com](https://console.anthropic.com)) oder **DeepSeek** ([platform.deepseek.com](https://platform.deepseek.com))
-- Optional: ein Google-Konto für Kalender und Aufgaben
+**Everything follows your location**
+- Weather for several places ([open-meteo.com](https://open-meteo.com))
+- Public holidays: Portugal incl. Madeira/Azores, Germany, all other countries via [date.nager.at](https://date.nager.at)
+- Severe weather warnings from the responsible service: DWD (via [Bright Sky](https://brightsky.dev)), IPMA, NWS, Met Office, [MeteoAlarm](https://meteoalarm.org) for further European countries, INMET (experimental)
+- News from the big public broadcasters of your country (BBC, NPR, CBC, ABC, RNZ, RTÉ, tagesschau, ORF, SRF, RTP and more), plus your own RSS feeds
 
-Die App ist für **eine Person pro Installation** gedacht (ein Passwort, ein Profil). Wer sie nutzen möchte, installiert sich eine eigene Instanz.
+**App**
+- Six languages: English, German, Spanish, French, Italian, Portuguese
+- On the phone an app with bottom navigation, on the computer a proper desktop layout with a sidebar and the overview next to the chat
+- Light, dark or follow the device; fonts are served locally, no external services on page load
+- AI provider switchable (Claude or DeepSeek), model per task, monthly cost estimate
+- Website with a sign-in dialog at `/`, the app at `/app`, plus privacy policy, terms and a support form
 
-## Installation auf einem Server (Ubuntu)
+## Requirements
 
-1. **Code holen und installieren**
+- A small Linux server (e.g. an Ubuntu VPS) with **Node.js 22+**
+- A **(sub)domain** with HTTPS (push notifications only work over HTTPS)
+- An API key from [Anthropic](https://console.anthropic.com) or [DeepSeek](https://platform.deepseek.com)
+- Optional: a Google account, an iCloud account, a mailbox for the support form
+
+## Installation
+
+1. **Get the code and set it up**
    ```bash
    sudo apt-get install -y git rsync
    git clone https://github.com/anf0081/mein-tag.git
    cd mein-tag
    bash deploy/install.sh
    ```
-   Das Skript legt einen Systembenutzer `meintag` an, kopiert die App nach `/opt/meintag` und richtet den Dienst ein.
+   The script creates the system user `meintag`, copies the app to `/opt/meintag` and sets up the service.
 
-2. **Einstellungen**: `sudo nano /opt/meintag/.env`
-   Mindestens: `APP_PASSWORD` (lang und zufällig) und `ANTHROPIC_API_KEY` *oder* `AI_PROVIDER=deepseek` mit `DEEPSEEK_API_KEY`. Für die Datenschutzseite außerdem `PRIVACY_OPERATOR` und `PRIVACY_CONTACT`.
-   Danach: `sudo systemctl restart meintag`
+2. **Settings** in `sudo nano /opt/meintag/.env` (template: [`.env.example`](.env.example), comments in German), then `sudo systemctl restart meintag`.
 
 3. **HTTPS**
-   - Mit **Caddy** (holt das Zertifikat automatisch):
+   - With **Caddy** (certificate is fetched automatically):
      ```bash
      sudo apt-get install -y caddy
      sudo cp deploy/Caddyfile /etc/caddy/Caddyfile
-     sudo nano /etc/caddy/Caddyfile   # Domain eintragen
+     sudo nano /etc/caddy/Caddyfile   # enter your domain
      sudo systemctl reload caddy
      ```
-   - Läuft schon **nginx**: `deploy/nginx-meintag.conf` nach `/etc/nginx/sites-available/` kopieren, Domain eintragen, aktivieren, dann `sudo certbot --nginx -d deine-domain`.
-   - Ports 80 und 443 öffnen, Port 8080 bleibt zu.
+   - With **nginx**: copy `deploy/nginx-meintag.conf` to `/etc/nginx/sites-available/`, enter your domain, enable it, then `sudo certbot --nginx -d your-domain`.
+   - Open ports 80 and 443, keep port 8080 closed.
 
-4. **Auf dem Handy installieren**: In Chrome deine Domain öffnen, anmelden, Menü ⋮ → **App installieren**. Unter **Über dich** die Benachrichtigungen einschalten und das Onboarding im Chat starten.
+4. **Get started**: open your domain and click **Sign in** in the top right. Install the app on your phone (Android/Chrome: menu ⋮ → *Install app*, iPhone/Safari: Share → *Add to Home Screen*), turn on notifications under **About you** and start the onboarding in the chat.
 
-**Update**: `cd mein-tag && git pull && bash deploy/install.sh` – deine `.env` und deine Daten in `/opt/meintag/data` bleiben erhalten.
+**Update**: `cd mein-tag && git pull && bash deploy/install.sh && sudo systemctl restart meintag`. Your `.env` and your data in `/opt/meintag/data` are kept.
 
 **Logs**: `sudo journalctl -u meintag -f`
 
-**Backup wiederherstellen**: Die App legt täglich ein Backup in `/opt/meintag/data/backups/` ab (14 Tage). `sudo systemctl stop meintag`, gewünschte Datei nach `/opt/meintag/data/state.json` kopieren, `sudo chown meintag:meintag` darauf, `sudo systemctl start meintag`.
+**Backups**: daily in `/opt/meintag/data/backups/` (14 days). To restore: `sudo systemctl stop meintag`, copy the file to `/opt/meintag/data/state.json`, `sudo chown meintag:meintag` on it, `sudo systemctl start meintag`.
 
-## Google Kalender und Aufgaben verbinden
+## Settings (.env)
 
-In der App unter **Über dich → Verbunden → Verbinden**. Der Dialog führt durch die einmalige Einrichtung in der [Google Cloud Console](https://console.cloud.google.com):
+| Variable | Purpose |
+|---|---|
+| `APP_PASSWORD` | The owner's password (long and random) |
+| `AI_PROVIDER`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY` | AI provider and keys (can also be entered in the app) |
+| `CLAUDE_MODEL`, `BRIEF_MODEL`, `ONBOARDING_MODEL`, `DEEPSEEK_*` | Models per task (optional) |
+| `MAX_ACCOUNTS` | Maximum number of invited accounts (default 10) |
+| `TZ`, `HOST`, `PORT`, `DATA_FILE` | Time zone, address, port, data location |
+| `TRUST_PROXY`, `COOKIE_SECURE`, `PUBLIC_URL` | Running behind Caddy/nginx; set to `0` for local testing |
+| `PRIVACY_OPERATOR`, `PRIVACY_CONTACT`, `PRIVACY_SERVER_LOCATION` | Details shown on the privacy page and website |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional, otherwise entered in the app |
+| `GOOGLE_TASKS`, `GOOGLE_TODAY`, `GOOGLE_TASKLIST`, `GOOGLE_TODAY_LIST` | Task sync; list names otherwise follow the app language |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SUPPORT_EMAIL` | Support requests by e-mail |
+| `NEWS_ENABLED` | News in the brief (1/0) |
+| `CALDAV_ALLOW_PRIVATE` | Allow CalDAV servers on your home network |
 
-1. Projekt anlegen, **Google Calendar API** und **Google Tasks API** aktivieren.
-2. OAuth-Zustimmungsbildschirm einrichten (Typ „Extern“) und die App veröffentlichen, damit die Verbindung nicht nach 7 Tagen abläuft. Als Datenschutz-Link kannst du `https://deine-domain/datenschutz` angeben.
-3. Anmeldedaten → OAuth-Client vom Typ **Webanwendung** mit der Weiterleitungs-Adresse, die dir die App anzeigt.
-4. Client-ID und Clientschlüssel in der App einfügen, „Weiter zu Google“, Zugriff erlauben.
+## Google Calendar and Tasks
 
-Die Warnung „Google hat diese App nicht überprüft“ ist bei einer eigenen App normal: *Erweitert → Weiter zu …*.
+In the app under **About you → Connected → Connect**. The dialog walks you through the one-time setup in the [Google Cloud Console](https://console.cloud.google.com):
 
-Für das Homescreen-Widget nimmst du das **Google-Aufgaben-Widget** und wählst die Liste „Heute“.
+1. Create a project, enable the **Google Calendar API** and the **Google Tasks API**.
+2. Set up the OAuth consent screen (type "External") and publish it so the connection doesn't expire after 7 days. `https://your-domain/` and `https://your-domain/privacy` work as homepage and privacy policy links.
+3. Credentials → OAuth client of type **Web application** with the redirect address the app shows you.
+4. Paste the client ID and client secret into the app, "Continue to Google", allow access.
 
-## Kalender: Google, iCloud und .ics
+Until your app is verified by Google, you'll see the warning "Google hasn't verified this app": *Advanced → Go to …*. Invited accounts use your Google app and connect their own Google account.
 
-Unter **Über dich → Verbunden** lassen sich mehrere Kalender gleichzeitig nutzen:
+## Inviting other people
 
-- **Google Kalender & Aufgaben** (siehe oben)
-- **Apple-Kalender (iCloud)** oder ein anderer **CalDAV**-Server (Nextcloud, Fastmail, mailbox.org …): Benutzername und ein app-spezifisches Passwort (bei Apple unter account.apple.com → Anmeldung und Sicherheit). Lesen und Schreiben, Serientermine werden aufgelöst; Serien selbst ändert die App nicht.
-- **Kalender-Abos (.ics / webcal)**, z. B. Schulferien – nur lesen.
+Friends can get their own account on your server without installing anything.
 
-Wohin neue Termine kommen, stellst du unter „Neue Termine in“ ein.
+1. **About you → Accounts**: enter a name, **Invite**, send the link via messenger.
+2. The person picks a username and password and lands straight in the onboarding.
+3. AI: either they enter their own key under **About you → AI**, or you switch on **"Uses my AI key"** for their account.
 
-## Support-Formular
+**Shared AI key**
+- Your key stays on the server and is never visible to them. Your provider and models apply.
+- Limits per account: cost per day and per month, messages per day (default $0.50, $5, 40). You see each account's usage, they see how much of today's allowance is left.
+- On your key the assistant only helps with everyday planning and politely declines everything else. Messages are limited to 1500 characters.
+- When a limit is reached, the chat says so kindly and the brief arrives in the simple version without AI.
+- If they later enter their own key, it's used automatically.
+- Tip: create a separate key for Mein Tag with a spending cap at your provider (with Anthropic, a workspace with a spend limit).
 
-`/support` (auf Deutsch auch `/hilfe`) ist ein öffentliches Kontaktformular mit Spam-Schutz (Honeypot, Mindest-Ausfüllzeit, Limit pro IP). Anfragen landen in `data/support/` und – wenn `SMTP_*` in der `.env` gesetzt ist – per Mail bei dir (`SUPPORT_EMAIL`). In der App führt **Über dich → Hilfe & Support** dorthin.
+**Security**: no open sign-up, invite links work once and for 7 days, failed attempts are rate-limited per IP and username, passwords are hashed with scrypt. Separate per account: all data (`data/users/<id>/`), keys and costs, Google connection, push devices. Accounts can be disabled or deleted including their data. As the operator you technically have access to the data on your server, so be honest about that.
 
-## Öffentliche Seiten
+## Website and support
 
-Unter `/` steht immer die Website (Englisch oder Deutsch nach Browsersprache, umschaltbar mit `?lang=de`), die App liegt unter `/app`. „Anmelden“ oben rechts öffnet ein Anmeldefenster und führt danach in die App; angemeldet steht dort „App öffnen“. `/app` ohne Anmeldung führt zum Anmeldefenster, Einladungs- und Passwort-Links (`/app?invite=…`, alte `/?invite=…` werden umgeleitet) öffnen die App direkt. `/about` und `/ueber` leiten auf `/` um. Dazu gibt es `/privacy`, `/datenschutz`, `/terms` und `/support`. Alle Seiten teilen Kopf, Fuß und Anmeldefenster (`src/site.js`, `public/site.css`); die Bilder der Startseite sind echte App-Screenshots mit Testdaten (`public/site/`).
+- `/` is the website (English or German depending on the browser, `?lang=en` / `?lang=de`). "Sign in" in the top right opens a sign-in dialog, the app lives at `/app`.
+- `/privacy`, `/datenschutz`, `/terms`: privacy policy and terms, filled from `PRIVACY_*` in the `.env`.
+- `/support` (also `/hilfe`): contact form with spam protection. Requests are stored in `data/support/` and, if `SMTP_*` is set, e-mailed to you. "Reply" goes straight to the person.
 
-## Weitere Konten (Einladungen)
+The images on the website are real app screenshots with test data (`public/site/`).
 
-Du kannst Freundinnen und Freunden ein eigenes Konto auf deinem Server geben, ohne dass sie selbst etwas installieren müssen.
-
-1. **Über dich → Konten**: Name eintragen, **Einladen**. Du bekommst einen Link, den du per Messenger schickst.
-2. Die Person öffnet den Link, legt Benutzernamen und Passwort fest und landet direkt im Kennenlernen.
-3. Unter **Über dich → KI** trägt sie ihren **eigenen API-Schlüssel** ein. Oder du schaltest bei ihrem Konto unter **Konten** „Nutzt meinen KI-Schlüssel“ ein: Dann läuft sie über deinen Schlüssel (er bleibt auf dem Server und ist für sie nie sichtbar), mit deinem Anbieter und deinen Modellen und mit Limits pro Tag, pro Monat und für Nachrichten pro Tag (Standard: 0,50 $, 5 $, 40). Auf deinem Schlüssel hilft die Assistenz nur bei Alltag und Planung und lehnt anderes freundlich ab; Nachrichten sind auf 1500 Zeichen begrenzt. Den Verbrauch siehst du bei jedem Konto. Trägt sie später einen eigenen Schlüssel ein, nutzt sie automatisch diesen. Ihren Google-Kalender verbindet sie unter **Verbunden** mit ihrem eigenen Google-Konto (über deine Google-App; die Warnung „nicht überprüft“ ist normal).
-
-Schutz vor Spam und Bots: Es gibt keine offene Registrierung. Jeder Link gilt nur einmal und 7 Tage. Fehlversuche bei Anmeldung und Einladung sind pro IP und pro Benutzername begrenzt, Passwörter werden mit scrypt gespeichert. Höchstzahl der Konten: `MAX_ACCOUNTS` in der `.env` (Standard 10).
-
-Getrennt pro Konto: alle Daten (`data/users/<id>/`), API-Schlüssel und Kosten, Google-Verbindung, Push-Geräte. Deine Schlüssel und dein Google-Zugang aus der `.env` gelten nur für dich. Konten kannst du jederzeit deaktivieren oder samt Daten löschen. Als Betreiberin hast du technisch Zugriff auf die Daten auf deinem Server – sag das den Leuten ehrlich.
-
-## Lokal ausprobieren
+## Running it locally
 
 ```bash
-cp .env.example .env     # APP_PASSWORD, API-Schlüssel; dazu COOKIE_SECURE=0 und TRUST_PROXY=0
+cp .env.example .env     # APP_PASSWORD, API key; plus COOKIE_SECURE=0 and TRUST_PROXY=0
 npm start                # http://127.0.0.1:8080
-npm run cli              # Chat im Terminal
-npm test                 # Tests (ohne Netzwerk)
+npm run cli              # chat in the terminal
+npm test                 # tests (no network needed)
 ```
 
-## Kosten
+## Costs
 
-Die KI wird nach Verbrauch abgerechnet. Mit DeepSeek sind das typischerweise wenige Cent bis ein, zwei Euro im Monat, mit Claude Sonnet etwas mehr. Die App zeigt die geschätzten Kosten unter **Über dich**. Wetter, Nachrichten, Warnungen und Push sind kostenlos.
+The AI is billed by usage. With DeepSeek that's typically a few cents to one or two euros a month, more with Claude Sonnet. The onboarding at the start uses the most. The app shows the estimated cost under **About you**. Weather, news, warnings and push are free.
 
-## Datenschutz und Sicherheit
+## Privacy
 
-- Alle Daten liegen in `data/state.json` auf deinem Server (Dateirechte 600), eingeladene Konten in `data/users/<id>/state.json`. API-Schlüssel, die du in der App einträgst, werden dort gespeichert und nie wieder an den Browser zurückgegeben.
-- Chat-Inhalte gehen an den gewählten KI-Anbieter, Kalender- und Aufgabendaten an Google. Ortskoordinaten gehen an open-meteo.com (Wetter, Ortssuche) sowie – je nach Land – an api.brightsky.dev (DWD) oder api.weather.gov (NWS). Bei den übrigen Warndiensten, Nachrichten und Feiertagen werden nur allgemeine Listen abgerufen.
-- Zugang per Passwort, Sitzung 90 Tage, Login-Versuche begrenzt. Weitere Konten nur über einmalige Einladungslinks. Auf dem Sperrbildschirm steht nur ein neutraler Text.
-- Die Datenschutzseite unter `/datenschutz` füllt sich aus `PRIVACY_OPERATOR`, `PRIVACY_CONTACT` und `PRIVACY_SERVER_LOCATION` in der `.env`.
-- Committe niemals deine `.env` oder den Ordner `data/` (beides steht in `.gitignore`).
+- All data lives in `data/state.json` on your server (file mode 600), invited accounts in `data/users/<id>/state.json`. API keys are never sent back to the browser.
+- Chat content goes to the chosen AI provider, calendar and task data to Google or your CalDAV provider. Location coordinates go to open-meteo.com and, depending on the country, to Bright Sky (DWD) or the NWS.
+- Google user data is only used for the calendar and task features, never sold, never used for advertising and not used to train AI models (Limited Use).
+- Never commit your `.env` or the `data/` folder (both are in `.gitignore`).
 
-## Aufbau
+## Architecture
 
-Keine npm-Abhängigkeiten, nur Node.js-Bordmittel.
+No npm dependencies, just Node.js built-ins. Code comments are in German.
 
-| Datei | Aufgabe |
+| File | Purpose |
 |---|---|
-| `src/index.js`, `src/app.js` | Start; setzt Besitzerin und eingeladene Konten zusammen |
-| `src/instance.js` | Ein Konto: Zustand, Kalender, Bot, Zeitplan, Migrationen |
-| `src/accounts.js`, `src/router.js` | Konten, Einladungen, Sitzungen; leitet Anfragen an das richtige Konto |
-| `src/web.js` | API eines Kontos, öffentliche Seiten |
-| `src/site.js` | Gemeinsamer Kopf, Fuß und Anmeldefenster der öffentlichen Seiten |
-| `src/bot.js`, `src/schedule.js` | Nachrichtenfluss, Zeitplan für Brief, Erinnerungen, Check-ins |
-| `src/chat.js`, `src/tools.js` | KI-Chat mit Werkzeugen zum Speichern |
-| `src/brief.js` | Morgenbrief |
-| `src/claude.js` | KI-Anbieter (Claude, DeepSeek) |
-| `src/tasks.js` | Google Aufgaben |
-| `src/calendar.js`, `src/caldav.js`, `src/ical.js` | Kalender: Google, iCloud/CalDAV, .ics-Abos |
-| `src/support.js`, `src/mail.js` | Support-Formular und Mailversand (SMTP) |
+| `src/index.js`, `src/app.js` | Startup; puts together the owner and the invited accounts |
+| `src/instance.js` | One account: state, calendar, bot, schedule, shared AI access |
+| `src/accounts.js`, `src/router.js` | Accounts, invites, sessions; website at `/`, app at `/app` |
+| `src/web.js`, `src/site.js` | An account's API; public pages with shared header, footer and sign-in dialog |
+| `src/bot.js`, `src/schedule.js` | Message flow, schedule for the brief, reminders, check-ins |
+| `src/chat.js`, `src/tools.js` | AI chat with tools for saving things |
+| `src/brief.js` | Morning brief (fixed format, see below) |
+| `src/claude.js`, `src/usage.js` | AI providers (Claude, DeepSeek), costs and limits |
+| `src/tasks.js` | Google Tasks |
+| `src/calendar.js`, `src/caldav.js`, `src/ical.js` | Calendars: Google, iCloud/CalDAV, .ics subscriptions |
+| `src/support.js`, `src/mail.js` | Support form, sending mail (SMTP) |
 | `src/push.js` | Web Push (VAPID, RFC 8291) |
-| `src/weather.js`, `src/news.js`, `src/warnings.js`, `src/holidays.js` | Wetter, Nachrichten, Unwetterwarnungen (DWD, IPMA), Feiertage |
-| `public/i18n.js`, `public/i18n-dict.js`, `src/i18n.js` | Übersetzung der Oberfläche und der Benachrichtigungen |
-| `public/` | App-Oberfläche (PWA) |
-| `deploy/` | systemd-Dienst, Caddy/nginx, Installationsskript |
+| `src/weather.js`, `src/news.js`, `src/warnings.js`, `src/holidays.js` | Weather, news, severe weather warnings, holidays |
+| `src/i18n.js`, `public/i18n*.js` | Translations (server and interface) |
+| `public/` | App interface (PWA), website, screenshots |
+| `deploy/` | systemd service, Caddy/nginx, install script |
 
-## Mitmachen
+**Morning brief format**: the AI writes the brief as text in a fixed format, and the app draws the card from it. Every section starts with a line containing only its tag (`[wetter]`, `[plan]`, `[neu]`, `[ziele]`, `[merken]`, `[vorschau]`, `[news]`, `[zitat]`); the app adds the heading in the user's language. Plan lines follow the pattern `- 09:30–10:15 [termin] Title @ Place · Note {e1}`, where `{e1}`, `{a3}`, `{r2}` identify each entry uniquely, so the app knows what is already planned. Details are in `BRIEF_SYSTEM` in `src/brief.js`.
 
-Fehler und Ideen gern als Issue. Pull Requests bitte mit Test (`npm test`). Weitere Warndienste (z. B. Kanada, Australien, Neuseeland) oder Nachrichtenquellen sind sehr willkommen (`src/holidays.js`, `src/warnings.js`), ebenso weitere Sprachen (`public/i18n-dict.js`, `public/i18n-more.js`).
+## Contributing
 
-## Lizenz
+Bugs and ideas are welcome as issues, pull requests please with a test (`npm test`). Especially welcome: more weather warning services (e.g. Canada, Australia, New Zealand), news sources and holidays (`src/warnings.js`, `src/news.js`, `src/holidays.js`), and improvements to the translations (`public/i18n-dict.js`, `public/i18n-more.js`, `src/i18n.js`).
 
-[MIT](LICENSE)
+## License
+
+[MIT](LICENSE) © 2026 Annika Friese

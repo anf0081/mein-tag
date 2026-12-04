@@ -75,8 +75,8 @@ function fakeCaldav() {
     if (req.method === 'PROPFIND' && req.url === '/principal/') return send(207, ms(resp('/principal/', '<cal:calendar-home-set><x:href>/cal/home/</x:href></cal:calendar-home-set>')));
     if (req.method === 'PROPFIND' && req.url === '/cal/home/') {
       return send(207, ms(resp('/cal/home/', '<x:resourcetype><x:collection/></x:resourcetype>')
-        + resp('/cal/home/work/', '<x:displayname>Arbeit</x:displayname><x:resourcetype><x:collection/><cal:calendar/></x:resourcetype><cal:supported-calendar-component-set><cal:comp name="VEVENT"/></cal:supported-calendar-component-set><ic:calendar-color>#FF2968FF</ic:calendar-color><x:current-user-privilege-set><x:privilege><x:write/></x:privilege></x:current-user-privilege-set>')
-        + resp('/cal/home/todo/', '<x:displayname>Erinnerungen</x:displayname><x:resourcetype><x:collection/><cal:calendar/></x:resourcetype><cal:supported-calendar-component-set><cal:comp name="VTODO"/></cal:supported-calendar-component-set>')
+        + resp('/cal/home/work/', '<x:displayname>Arbeit</x:displayname><x:resourcetype><x:collection/><cal:calendar/></x:resourcetype><cal:supported-calendar-component-set><cal:comp name=\'VEVENT\'/></cal:supported-calendar-component-set><ic:calendar-color>#FF2968FF</ic:calendar-color><x:current-user-privilege-set><x:privilege><x:write/></x:privilege></x:current-user-privilege-set>')
+        + resp('/cal/home/todo/', '<x:displayname>Erinnerungen</x:displayname><x:resourcetype><x:collection/><cal:calendar/></x:resourcetype><cal:supported-calendar-component-set><cal:comp name=\'VTODO\'/></cal:supported-calendar-component-set>')
         + resp('/cal/home/birthdays/', '<x:displayname>Geburtstage</x:displayname><x:resourcetype><x:collection/><cal:calendar/></x:resourcetype><x:current-user-privilege-set><x:privilege><x:read/></x:privilege></x:current-user-privilege-set>')));
     }
     if (req.method === 'REPORT') {
